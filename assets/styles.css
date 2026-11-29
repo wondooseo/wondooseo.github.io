@@ -1132,6 +1132,7 @@ html:has(.kofi-dialog[open]) {
 .eyebrow {
   display: inline-flex;
   align-items: center;
+  gap: 0.42rem;
   padding: 0.22rem 0.68rem;
   border-radius: var(--radius-pill);
   background-color: var(--accent-soft);
@@ -1562,7 +1563,13 @@ html:has(.kofi-dialog[open]) {
 
 .eyebrow-link:hover {
   color: var(--accent-hover);
-  text-decoration: underline;
+  text-decoration: none;
+}
+
+.eyebrow-sep {
+  opacity: 0.6;
+  font-weight: 500;
+  user-select: none;
 }
 
 
