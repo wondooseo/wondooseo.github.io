@@ -528,5 +528,337 @@
     }
   }
 
+  function initGameReviewArchive() {
+    const dataEl = document.getElementById("game-review-data");
+    const editorialMount = document.getElementById("gr-editorial-mount");
+    const archiveMount = document.getElementById("gr-archive-list");
+    if (!dataEl || !editorialMount || !archiveMount) return;
+
+    let games = [];
+    try {
+      games = JSON.parse(dataEl.textContent || "[]");
+    } catch {
+      return;
+    }
+
+    const paginationMount = document.getElementById("gr-pagination");
+    const statsEl = document.getElementById("gr-archive-stats");
+    const searchInput = document.getElementById("gr-search-input");
+    const sortSelect = document.getElementById("gr-sort-select");
+    const platformBtns = Array.from(document.querySelectorAll("[data-gr-platform]"));
+    const columnsOnlyBtn = document.getElementById("gr-columns-only");
+
+    const perPage = 6;
+    const state = {
+      platform: "ALL",
+      columnsOnly: false,
+      query: "",
+      sort: "score-desc",
+      page: 1,
+      showAll: false
+    };
+
+    const starUidPrefix = "gr-half-";
+    let starCounter = 0;
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function scoreTone(score) {
+      if (score >= 8) return "gr-score--high";
+      if (score >= 5) return "gr-score--mid";
+      return "gr-score--low";
+    }
+
+    function renderHalfStars(score10, large) {
+      const clamped = Math.max(0, Math.min(10, Math.round(Number(score10) || 0)));
+      const starValue = clamped / 2;
+      const cls = large ? "gr-stars gr-stars--lg" : "gr-stars";
+      const label = clamped + " out of 10 (" + starValue.toFixed(1) + " of 5 stars)";
+      let svgs = "";
+      for (let i = 1; i <= 5; i++) {
+        const starPath = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+        if (starValue >= i) {
+          svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f59e0b" d="' + starPath + '"></path></svg>';
+        } else if (starValue >= i - 0.5) {
+          const gid = starUidPrefix + (++starCounter);
+          svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true">'
+            + '<defs><linearGradient id="' + gid + '" x1="0" x2="1" y1="0" y2="0">'
+            + '<stop offset="50%" stop-color="#f59e0b"></stop>'
+            + '<stop offset="50%" stop-color="rgba(148, 163, 184, 0.35)"></stop>'
+            + '</linearGradient></defs>'
+            + '<path fill="url(#' + gid + ')" d="' + starPath + '"></path></svg>';
+        } else {
+          svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true"><path fill="rgba(148, 163, 184, 0.35)" d="' + starPath + '"></path></svg>';
+        }
+      }
+      return '<span class="' + cls + '" role="img" aria-label="' + esc(label) + '">' + svgs + "</span>";
+    }
+
+    function renderStaticDetailRatings() {
+      document.querySelectorAll("[data-gr-stars-score]").forEach((el) => {
+        const sc = Number(el.getAttribute("data-gr-stars-score"));
+        const isLg = el.getAttribute("data-gr-stars-size") === "lg";
+        el.innerHTML = renderHalfStars(sc, isLg);
+      });
+    }
+
+    function renderFeaturedColumn() {
+      const featured = games.find((g) => g.featured) || games.find((g) => g.hasColumn);
+      if (!featured) {
+        editorialMount.innerHTML = "";
+        return;
+      }
+      const coverSrc = "../../assets/images/game-review/" + encodeURIComponent(featured.slug) + ".webp";
+      const colHref = encodeURIComponent(featured.slug) + "/";
+      const halfStarNum = (featured.score / 2).toFixed(1);
+      const metaParts = [featured.studio, featured.release, featured.playtime, featured.metacritic ? "Metacritic " + featured.metacritic : ""]
+        .filter(Boolean)
+        .join(" \u00B7 ");
+
+      editorialMount.innerHTML =
+        '<div class="gr-kicker-row">'
+        + '<span class="gr-kicker">Latest Editorial Column</span>'
+        + '<span class="gr-kicker-note">Featured Deep-Dive Analysis</span>'
+        + "</div>"
+        + '<div class="gr-editorial-grid">'
+        + '<a class="gr-cover-link" href="' + esc(colHref) + '">'
+        + '<img src="' + esc(coverSrc) + '" alt="' + esc(featured.title) + ' cover art" width="640" height="360" loading="eager" decoding="async">'
+        + "</a>"
+        + "<div>"
+        + '<div class="gr-editorial-title-row">'
+        + '<h2 class="gr-editorial-title"><a href="' + esc(colHref) + '">' + esc(featured.title) + "</a></h2>"
+        + '<span class="gr-platform-chip">' + esc(featured.platform) + "</span>"
+        + "</div>"
+        + '<div class="gr-editorial-score-row">'
+        + '<span class="gr-score-badge ' + scoreTone(featured.score) + '">' + esc(featured.score) + "</span>"
+        + renderHalfStars(featured.score, false)
+        + '<span class="gr-score-label">' + esc(featured.score) + " / 10</span>"
+        + "</div>"
+        + (metaParts ? '<p class="gr-editorial-meta">' + esc(metaParts) + "</p>" : "")
+        + '<p class="gr-editorial-excerpt">' + esc(featured.summary || "") + "</p>"
+        + '<div class="gr-editorial-actions">'
+        + '<a class="gr-cta-btn" href="' + esc(colHref) + '">Read Column \u2192</a>'
+        + "</div>"
+        + "</div>"
+        + "</div>";
+    }
+
+    function getFilteredGames() {
+      const q = state.query.trim().toLowerCase();
+      const filtered = games.filter((g) => {
+        if (state.platform !== "ALL" && g.platform !== state.platform) return false;
+        if (state.columnsOnly && !g.hasColumn) return false;
+        if (q) {
+          const hay = [g.title, g.platform, g.studio || "", g.summary || ""].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (state.sort === "score-asc") {
+          if (a.score !== b.score) return a.score - b.score;
+          return a.title.localeCompare(b.title);
+        }
+        if (state.sort === "title-asc") {
+          return a.title.localeCompare(b.title);
+        }
+        if (state.sort === "columns-first") {
+          if (Boolean(a.hasColumn) !== Boolean(b.hasColumn)) return a.hasColumn ? -1 : 1;
+          if (b.score !== a.score) return b.score - a.score;
+          return a.title.localeCompare(b.title);
+        }
+        if (b.score !== a.score) return b.score - a.score;
+        if (Boolean(a.hasColumn) !== Boolean(b.hasColumn)) return a.hasColumn ? -1 : 1;
+        return a.title.localeCompare(b.title);
+      });
+
+      return filtered;
+    }
+
+    function renderArchive() {
+      const list = getFilteredGames();
+      const totalCols = games.filter((g) => g.hasColumn).length;
+      if (statsEl) {
+        statsEl.textContent = games.length + " Games \u00B7 " + totalCols + " Columns \u00B7 0\u201310 Scale (0.5\u2605 = 1 pt)";
+      }
+
+      const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const slice = state.showAll
+        ? list
+        : list.slice((state.page - 1) * perPage, state.page * perPage);
+
+      if (slice.length === 0) {
+        archiveMount.innerHTML = '<div class="gr-empty-state">No games match the current filter. Try clearing the search or switching platforms.</div>';
+      } else {
+        archiveMount.innerHTML = slice.map((g) => {
+          const coverSrc = "../../assets/images/game-review/" + encodeURIComponent(g.slug) + ".webp";
+          const colHref = encodeURIComponent(g.slug) + "/";
+          const thumbHtml = g.hasColumn
+            ? '<a class="gr-row-thumb" href="' + esc(colHref) + '"><img src="' + esc(coverSrc) + '" alt="' + esc(g.title) + ' cover art" width="160" height="90" loading="lazy" decoding="async"></a>'
+            : '<div class="gr-row-thumb"><img src="' + esc(coverSrc) + '" alt="' + esc(g.title) + ' cover art" width="160" height="90" loading="lazy" decoding="async"></div>';
+
+          const titleHtml = g.hasColumn
+            ? '<a class="gr-row-title" href="' + esc(colHref) + '">' + esc(g.title) + "</a>"
+            : '<span class="gr-row-title">' + esc(g.title) + "</span>";
+
+          const subText = g.summary
+            ? '<p class="gr-row-sub">' + esc(g.summary) + "</p>"
+            : '<p class="gr-row-sub gr-row-sub--muted">' + esc(g.platform) + " Archive Entry \u00B7 Score " + esc(g.score) + " / 10</p>";
+
+          const ctaHtml = g.hasColumn
+            ? '<a class="gr-row-cta" href="' + esc(colHref) + '">Read Column \u2192</a>'
+            : "";
+
+          return '<article class="gr-archive-row">'
+            + thumbHtml
+            + '<div class="gr-row-main">'
+            + '<div class="gr-row-title-line">'
+            + titleHtml
+            + '<span class="gr-platform-chip">' + esc(g.platform) + "</span>"
+            + "</div>"
+            + subText
+            + "</div>"
+            + '<div class="gr-row-right">'
+            + '<div class="gr-row-score-pack">'
+            + renderHalfStars(g.score, false)
+            + '<span class="gr-score-badge ' + scoreTone(g.score) + '">' + esc(g.score) + "</span>"
+            + "</div>"
+            + ctaHtml
+            + "</div>"
+            + "</article>";
+        }).join("");
+      }
+
+      if (!paginationMount) return;
+      if (list.length === 0) {
+        paginationMount.innerHTML = "";
+        return;
+      }
+
+      const startIdx = state.showAll ? 1 : (state.page - 1) * perPage + 1;
+      const endIdx = state.showAll ? list.length : Math.min(state.page * perPage, list.length);
+      const statusText = "Showing " + startIdx + "\u2013" + endIdx + " of " + list.length;
+
+      let controlsHtml = "";
+      if (!state.showAll && totalPages > 1) {
+        controlsHtml += '<button class="gr-page-btn" type="button" data-gr-page="' + (state.page - 1) + '"' + (state.page === 1 ? " disabled" : "") + ' aria-label="Previous page">\u2190</button>';
+        for (let p = 1; p <= totalPages; p++) {
+          controlsHtml += '<button class="gr-page-btn' + (p === state.page ? " is-active" : "") + '" type="button" data-gr-page="' + p + '"' + (p === state.page ? ' aria-current="page"' : "") + ">" + p + "</button>";
+        }
+        controlsHtml += '<button class="gr-page-btn" type="button" data-gr-page="' + (state.page + 1) + '"' + (state.page === totalPages ? " disabled" : "") + ' aria-label="Next page">\u2192</button>';
+      }
+      if (list.length > perPage) {
+        controlsHtml += '<button class="gr-page-btn" type="button" data-gr-toggle-all>' + (state.showAll ? "Paginate (6)" : "Show All (" + list.length + ")") + "</button>";
+      }
+
+      paginationMount.innerHTML =
+        '<span class="gr-page-status">' + esc(statusText) + "</span>"
+        + '<div class="gr-page-controls">' + controlsHtml + "</div>";
+
+      paginationMount.querySelectorAll("[data-gr-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = Number(btn.getAttribute("data-gr-page"));
+          if (next >= 1 && next <= totalPages) {
+            state.page = next;
+            renderArchive();
+          }
+        });
+      });
+
+      const toggleAllBtn = paginationMount.querySelector("[data-gr-toggle-all]");
+      if (toggleAllBtn) {
+        toggleAllBtn.addEventListener("click", () => {
+          state.showAll = !state.showAll;
+          state.page = 1;
+          renderArchive();
+        });
+      }
+    }
+
+    platformBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.platform = btn.getAttribute("data-gr-platform") || "ALL";
+        state.page = 1;
+        platformBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        renderArchive();
+      });
+    });
+
+    if (columnsOnlyBtn) {
+      columnsOnlyBtn.addEventListener("click", () => {
+        state.columnsOnly = !state.columnsOnly;
+        state.page = 1;
+        columnsOnlyBtn.classList.toggle("is-active", state.columnsOnly);
+        columnsOnlyBtn.setAttribute("aria-pressed", String(state.columnsOnly));
+        renderArchive();
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener("input", () => {
+        state.query = searchInput.value;
+        state.page = 1;
+        renderArchive();
+      });
+    }
+
+    if (sortSelect) {
+      sortSelect.addEventListener("change", () => {
+        state.sort = sortSelect.value;
+        state.page = 1;
+        renderArchive();
+      });
+    }
+
+    renderStaticDetailRatings();
+    renderFeaturedColumn();
+    renderArchive();
+  }
+
+  function initGameReviewDetailStars() {
+    const els = document.querySelectorAll("[data-gr-stars-score]");
+    if (!els.length) return;
+    let uid = 0;
+    const starPath = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+    els.forEach((el) => {
+      const clamped = Math.max(0, Math.min(10, Math.round(Number(el.getAttribute("data-gr-stars-score")) || 0)));
+      const val = clamped / 2;
+      const isLg = el.getAttribute("data-gr-stars-size") === "lg";
+      let svgs = "";
+      for (let i = 1; i <= 5; i++) {
+        if (val >= i) {
+          svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f59e0b" d="' + starPath + '"></path></svg>';
+        } else if (val >= i - 0.5) {
+          const gid = "gr-dstar-" + (++uid);
+          svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true">'
+            + '<defs><linearGradient id="' + gid + '" x1="0" x2="1" y1="0" y2="0">'
+            + '<stop offset="50%" stop-color="#f59e0b"></stop>'
+            + '<stop offset="50%" stop-color="rgba(148, 163, 184, 0.35)"></stop>'
+            + '</linearGradient></defs>'
+            + '<path fill="url(#' + gid + ')" d="' + starPath + '"></path></svg>';
+        } else {
+          svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true"><path fill="rgba(148, 163, 184, 0.35)" d="' + starPath + '"></path></svg>';
+        }
+      }
+      el.innerHTML = '<span class="' + (isLg ? "gr-stars gr-stars--lg" : "gr-stars") + '" role="img" aria-label="' + clamped + ' out of 10 (' + val.toFixed(1) + ' of 5 stars)">' + svgs + "</span>";
+    });
+  }
+
+  initGameReviewArchive();
+  initGameReviewDetailStars();
   initVisitorCounter();
 })();
