@@ -733,6 +733,208 @@ img {
   background-color: var(--text-muted);
 }
 
+/* Ko-fi Profile Widget & Dialog */
+.sidebar-kofi-btn {
+  margin-top: 0.9rem;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.54rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+}
+
+.sidebar-kofi-btn:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.sidebar-kofi-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sidebar-kofi-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.sidebar-kofi-label-short {
+  display: none;
+}
+
+html:has(.kofi-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.kofi-dialog {
+  width: min(440px, calc(100vw - 2rem));
+  max-width: 100%;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-hover);
+  overflow: hidden;
+}
+
+.kofi-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.kofi-dialog::backdrop {
+  background-color: rgba(13, 16, 22, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.kofi-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.kofi-dialog-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.kofi-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kofi-dialog-close:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.kofi-dialog-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.kofi-dialog-body {
+  position: relative;
+  width: 100%;
+  height: min(640px, 72dvh);
+  background-color: #ffffff;
+}
+
+.kofi-dialog-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  color-scheme: light;
+  background-color: #ffffff;
+}
+
+.kofi-dialog-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  z-index: 2;
+}
+
+.kofi-dialog-status[hidden] {
+  display: none;
+}
+
+.kofi-dialog-fallback-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.kofi-dialog-fallback-btn:hover {
+  background-color: var(--accent-hover);
+}
+
+.kofi-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.kofi-dialog-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.kofi-dialog-ext:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--accent);
+}
+
 
 .sidebar-section-title {
   font-size: 0.76rem;
@@ -2030,11 +2232,37 @@ img {
   }
 
   .sidebar-profile-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     padding: 0.85rem 1.15rem;
+  }
+
+  .sidebar-profile-card .sidebar-profile {
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
   .sidebar-profile-card .sidebar-bio {
     display: none;
+  }
+
+  .sidebar-profile-card .sidebar-kofi-btn {
+    margin-top: 0;
+    width: auto;
+    flex-shrink: 0;
+    padding: 0.44rem 0.78rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.82rem;
+  }
+
+  .sidebar-profile-card .sidebar-kofi-label-full {
+    display: none;
+  }
+
+  .sidebar-profile-card .sidebar-kofi-label-short {
+    display: inline;
   }
 
   .main-col {
@@ -2181,6 +2409,17 @@ img {
     padding: 0.35rem 0.52rem;
     font-size: 0.77rem;
     gap: 0.3rem;
+  }
+
+  .sidebar-profile-card .sidebar-kofi-btn {
+    padding: 0.38rem 0.62rem;
+    font-size: 0.77rem;
+    gap: 0.35rem;
+  }
+
+  .sidebar-profile-card .sidebar-kofi-icon {
+    width: 15px;
+    height: 15px;
   }
 
 }
