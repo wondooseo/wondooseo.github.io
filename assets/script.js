@@ -386,4 +386,147 @@
       card.appendChild(btn);
     });
   }
+
+  // Cloudflare D1 Visitor Counter Widget (with owner opt-out & session dedup)
+  const VISITOR_API_URL = "https://githubio-visitor-counter.wdseo.workers.dev/visit";
+  const VISITOR_IGNORE_KEY = "wondoo-visitor-ignore";
+  const VISITOR_SESSION_KEY = "wondoo-visitor-counted";
+
+  function syncVisitorTrackPreference() {
+    try {
+      const url = new URL(window.location.href);
+      const track = url.searchParams.get("track");
+      if (track === "off") {
+        localStorage.setItem(VISITOR_IGNORE_KEY, "1");
+      } else if (track === "on") {
+        localStorage.removeItem(VISITOR_IGNORE_KEY);
+      } else {
+        return;
+      }
+      url.searchParams.delete("track");
+      const cleanUrl =
+        url.pathname +
+        (url.searchParams.toString() ? `?${url.searchParams.toString()}` : "") +
+        url.hash;
+      history.replaceState(null, "", cleanUrl);
+    } catch {
+      // Ignore storage or history restriction errors.
+    }
+  }
+
+  function mountVisitorWidgets(isIgnored) {
+    const valueNodes = [];
+    const profilesCard = document.querySelector(".sidebar-profiles-card");
+    if (profilesCard && profilesCard.parentElement) {
+      let visitorCard = profilesCard.parentElement.querySelector(".sidebar-visitor-card");
+      if (!visitorCard) {
+        visitorCard = document.createElement("div");
+        visitorCard.className = "sidebar-card sidebar-visitor-card";
+        visitorCard.setAttribute("aria-label", "Visitor statistics");
+        visitorCard.innerHTML =
+          '<div class="sidebar-section-title">Visitors</div>' +
+          '<div class="visitor-stats-grid">' +
+          '<div class="visitor-stat-box">' +
+          '<span class="visitor-stat-label">Today</span>' +
+          '<span class="visitor-stat-value" data-visitor-role="today">\u2014</span>' +
+          "</div>" +
+          '<div class="visitor-stat-box">' +
+          '<span class="visitor-stat-label">Total</span>' +
+          '<span class="visitor-stat-value" data-visitor-role="total">\u2014</span>' +
+          "</div>" +
+          "</div>";
+        profilesCard.insertAdjacentElement("afterend", visitorCard);
+      }
+      if (isIgnored) {
+        visitorCard.dataset.trackingIgnored = "true";
+        visitorCard.title = "Visitor counting paused on this browser (?track=on to resume)";
+      }
+      valueNodes.push(...visitorCard.querySelectorAll("[data-visitor-role]"));
+    }
+
+    const footerProfiles = document.querySelector(".footer-profiles");
+    if (footerProfiles && footerProfiles.parentElement) {
+      let footerVisitors = footerProfiles.parentElement.querySelector(".footer-visitors");
+      if (!footerVisitors) {
+        footerVisitors = document.createElement("div");
+        footerVisitors.className = "footer-visitors";
+        footerVisitors.setAttribute("aria-label", "Visitor statistics");
+        footerVisitors.innerHTML =
+          '<span class="footer-profiles-title">Visitors</span>' +
+          '<div class="footer-visitors-list">' +
+          '<div class="footer-visitor-pill">' +
+          '<span class="footer-visitor-label">Today</span>' +
+          '<strong class="footer-visitor-num" data-visitor-role="today">\u2014</strong>' +
+          "</div>" +
+          '<div class="footer-visitor-pill">' +
+          '<span class="footer-visitor-label">Total</span>' +
+          '<strong class="footer-visitor-num" data-visitor-role="total">\u2014</strong>' +
+          "</div>" +
+          "</div>";
+        footerProfiles.insertAdjacentElement("afterend", footerVisitors);
+      }
+      if (isIgnored) {
+        footerVisitors.dataset.trackingIgnored = "true";
+        footerVisitors.title = "Visitor counting paused on this browser (?track=on to resume)";
+      }
+      valueNodes.push(...footerVisitors.querySelectorAll("[data-visitor-role]"));
+    }
+
+    return valueNodes;
+  }
+
+  async function initVisitorCounter() {
+    syncVisitorTrackPreference();
+
+    let isIgnored = false;
+    let alreadyCounted = false;
+    try {
+      isIgnored = localStorage.getItem(VISITOR_IGNORE_KEY) === "1";
+      alreadyCounted = sessionStorage.getItem(VISITOR_SESSION_KEY) === "1";
+    } catch {
+      // Ignore storage restrictions.
+    }
+
+    const isLocalHost =
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "localhost";
+
+    const valueNodes = mountVisitorWidgets(isIgnored);
+    if (valueNodes.length === 0) return;
+
+    const shouldIncrement = !isLocalHost && !isIgnored && !alreadyCounted;
+
+    try {
+      const response = await fetch(VISITOR_API_URL, {
+        method: shouldIncrement ? "POST" : "GET",
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+
+      const data = await response.json();
+      const todayVal = Number(data?.today);
+      const totalVal = Number(data?.total);
+
+      valueNodes.forEach((node) => {
+        const role = node.dataset.visitorRole;
+        if (role === "today" && Number.isFinite(todayVal)) {
+          node.textContent = todayVal.toLocaleString("en-US");
+        } else if (role === "total" && Number.isFinite(totalVal)) {
+          node.textContent = totalVal.toLocaleString("en-US");
+        }
+      });
+
+      if (shouldIncrement) {
+        try {
+          sessionStorage.setItem(VISITOR_SESSION_KEY, "1");
+        } catch {
+          // Ignore storage restrictions.
+        }
+      }
+    } catch {
+      // Keep fallback placeholder if the counter service is unreachable.
+    }
+  }
+
+  initVisitorCounter();
 })();
