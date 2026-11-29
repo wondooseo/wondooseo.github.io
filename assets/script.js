@@ -257,9 +257,9 @@
   if (profileCards.length > 0) {
     const kofiCupSvg =
       '<svg class="sidebar-kofi-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-      '<path d="M4 7.5h11.5a1 1 0 0 1 1 1V13a5.5 5.5 0 0 1-5.5 5.5h-1.5A5.5 5.5 0 0 1 4 13V8.5a1 1 0 0 1 1-1Z" fill="currentColor" opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>' +
-      '<path d="M16.5 9h1.6a2.4 2.4 0 0 1 0 4.8h-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>' +
-      '<path d="M10.25 14.35c-.95-.75-2.15-1.7-2.15-2.92a1.32 1.32 0 0 1 2.15-.95 1.32 1.32 0 0 1 2.15.95c0 1.22-1.2 2.17-2.15 2.92Z" fill="#ff5e5b"></path>' +
+      '<path d="M3.5 6.5h13a1 1 0 0 1 1 1V12a5.5 5.5 0 0 1-5.5 5.5H9A5.5 5.5 0 0 1 3.5 12V7.5a1 1 0 0 1 1-1Z" fill="var(--kofi-cup-fill)" stroke="var(--kofi-cup-stroke)" stroke-width="1.5" stroke-linejoin="round"></path>' +
+      '<path d="M16.5 8.5h1.8a2.2 2.2 0 0 1 0 4.4h-1.8" stroke="var(--kofi-cup-stroke)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>' +
+      '<path d="M10 14.15c-.95-.74-2.1-1.68-2.1-2.85a1.28 1.28 0 0 1 2.1-.92 1.28 1.28 0 0 1 2.1.92c0 1.17-1.15 2.11-2.1 2.85Z" fill="#ff5e5b"></path>' +
       '</svg>';
 
     let kofiDialog = null;
@@ -274,7 +274,7 @@
       dialog.setAttribute("aria-labelledby", "kofi-dialog-title");
       dialog.innerHTML =
         '<div class="kofi-dialog-head">' +
-        `<h2 id="kofi-dialog-title" class="kofi-dialog-title">${kofiCupSvg}<span>Support on Ko-fi</span></h2>` +
+        `<h2 id="kofi-dialog-title" class="kofi-dialog-title">${kofiCupSvg}<span>Support me on Ko-fi</span></h2>` +
         '<button type="button" class="kofi-dialog-close" aria-label="Close Ko-fi widget">' +
         '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>' +
         '</button>' +
@@ -375,10 +375,7 @@
       btn.setAttribute("aria-haspopup", "dialog");
       btn.setAttribute("aria-controls", "kofi-support-dialog");
       btn.setAttribute("aria-label", "Support Won-Doo Seo on Ko-fi");
-      btn.innerHTML =
-        kofiCupSvg +
-        '<span class="sidebar-kofi-label-full">Support on Ko-fi</span>' +
-        '<span class="sidebar-kofi-label-short">Ko-fi</span>';
+      btn.innerHTML = kofiCupSvg + '<span>Support me on Ko-fi</span>';
 
       btn.addEventListener("click", () => {
         lastTriggerBtn = btn;
