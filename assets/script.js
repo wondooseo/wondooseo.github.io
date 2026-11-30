@@ -548,14 +548,13 @@
     const platformBtns = Array.from(document.querySelectorAll("[data-gr-platform]"));
     const columnsOnlyBtn = document.getElementById("gr-columns-only");
 
-    const perPage = 6;
+    const perPage = 10;
     const state = {
       platform: "ALL",
       columnsOnly: false,
       query: "",
       sort: "score-desc",
-      page: 1,
-      showAll: false
+      page: 1
     };
 
     const starUidPrefix = "gr-half-";
@@ -643,7 +642,7 @@
 
       editorialMount.innerHTML =
         '<div class="gr-kicker-row">'
-        + '<span class="gr-kicker">Latest Editorial Column</span>'
+        + '<span class="gr-kicker">Latest Editorial Review</span>'
         + "</div>"
         + '<div class="gr-editorial-grid">'
         + '<a class="gr-cover-link" href="' + esc(colHref) + '">'
@@ -661,10 +660,10 @@
         + specsHtml
         + playRecordHtml
         + (featured.summary
-          ? '<div class="gr-summary-block"><span class="gr-summary-label">Column Summary</span><p class="gr-editorial-excerpt">' + esc(featured.summary) + "</p></div>"
+          ? '<div class="gr-summary-block"><span class="gr-summary-label">Review Summary</span><p class="gr-editorial-excerpt">' + esc(featured.summary) + "</p></div>"
           : "")
         + '<div class="gr-editorial-actions">'
-        + '<a class="gr-cta-btn" href="' + esc(colHref) + '">Read Column \u2192</a>'
+        + '<a class="gr-cta-btn" href="' + esc(colHref) + '">Read Review \u2192</a>'
         + "</div>"
         + "</div>"
         + "</div>";
@@ -719,9 +718,7 @@
       const totalPages = Math.max(1, Math.ceil(list.length / perPage));
       if (state.page > totalPages) state.page = totalPages;
 
-      const slice = state.showAll
-        ? list
-        : list.slice((state.page - 1) * perPage, state.page * perPage);
+      const slice = list.slice((state.page - 1) * perPage, state.page * perPage);
 
       if (slice.length === 0) {
         archiveMount.innerHTML = '<div class="gr-empty-state">No games match the current filter. Try clearing the search or switching platforms.</div>';
@@ -761,30 +758,18 @@
       }
 
       if (!paginationMount) return;
-      if (list.length === 0) {
+      if (list.length === 0 || totalPages <= 1) {
         paginationMount.innerHTML = "";
         return;
       }
 
-      const startIdx = state.showAll ? 1 : (state.page - 1) * perPage + 1;
-      const endIdx = state.showAll ? list.length : Math.min(state.page * perPage, list.length);
-      const statusText = "Showing " + startIdx + "\u2013" + endIdx + " of " + list.length;
-
-      let controlsHtml = "";
-      if (!state.showAll && totalPages > 1) {
-        controlsHtml += '<button class="gr-page-btn" type="button" data-gr-page="' + (state.page - 1) + '"' + (state.page === 1 ? " disabled" : "") + ' aria-label="Previous page">\u2190</button>';
-        for (let p = 1; p <= totalPages; p++) {
-          controlsHtml += '<button class="gr-page-btn' + (p === state.page ? " is-active" : "") + '" type="button" data-gr-page="' + p + '"' + (p === state.page ? ' aria-current="page"' : "") + ">" + p + "</button>";
-        }
-        controlsHtml += '<button class="gr-page-btn" type="button" data-gr-page="' + (state.page + 1) + '"' + (state.page === totalPages ? " disabled" : "") + ' aria-label="Next page">\u2192</button>';
+      let controlsHtml = '<button class="gr-page-btn" type="button" data-gr-page="' + (state.page - 1) + '"' + (state.page === 1 ? " disabled" : "") + ' aria-label="Previous page">\u2190</button>';
+      for (let p = 1; p <= totalPages; p++) {
+        controlsHtml += '<button class="gr-page-btn' + (p === state.page ? " is-active" : "") + '" type="button" data-gr-page="' + p + '"' + (p === state.page ? ' aria-current="page"' : "") + ">" + p + "</button>";
       }
-      if (list.length > perPage) {
-        controlsHtml += '<button class="gr-page-btn" type="button" data-gr-toggle-all>' + (state.showAll ? "Paginate (6)" : "Show All (" + list.length + ")") + "</button>";
-      }
+      controlsHtml += '<button class="gr-page-btn" type="button" data-gr-page="' + (state.page + 1) + '"' + (state.page === totalPages ? " disabled" : "") + ' aria-label="Next page">\u2192</button>';
 
-      paginationMount.innerHTML =
-        '<span class="gr-page-status">' + esc(statusText) + "</span>"
-        + '<div class="gr-page-controls">' + controlsHtml + "</div>";
+      paginationMount.innerHTML = '<div class="gr-page-controls">' + controlsHtml + "</div>";
 
       paginationMount.querySelectorAll("[data-gr-page]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -795,15 +780,6 @@
           }
         });
       });
-
-      const toggleAllBtn = paginationMount.querySelector("[data-gr-toggle-all]");
-      if (toggleAllBtn) {
-        toggleAllBtn.addEventListener("click", () => {
-          state.showAll = !state.showAll;
-          state.page = 1;
-          renderArchive();
-        });
-      }
     }
 
     platformBtns.forEach((btn) => {
