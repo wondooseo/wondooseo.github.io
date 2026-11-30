@@ -36,7 +36,9 @@
     }
 
     if (themeToggleBtn) {
-      themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+      themeToggleBtn.setAttribute("role", "switch");
+      themeToggleBtn.removeAttribute("aria-pressed");
+      themeToggleBtn.setAttribute("aria-checked", String(isDark));
       themeToggleBtn.setAttribute(
         "aria-label",
         isDark ? "Switch to light mode" : "Switch to dark mode"
