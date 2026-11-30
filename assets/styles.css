@@ -2616,15 +2616,15 @@ html:has(.kofi-dialog[open]) {
 }
 
 .gr-star {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   display: block;
 }
 
 .gr-stars--lg .gr-star {
-  width: 17px;
-  height: 17px;
+  width: 22px;
+  height: 22px;
 }
 
 .gr-score-pair {
@@ -3242,6 +3242,40 @@ a.gr-row-title:hover {
   font-style: italic;
 }
 
+
+.gr-wip-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.78rem 0.95rem;
+  margin-bottom: 1.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid #d97706;
+  background-color: rgba(234, 179, 8, 0.12);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.gr-wip-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: #eab308;
+  color: #111827;
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  margin-top: 0.08rem;
+}
+
+:root[data-theme="dark"] .gr-wip-notice {
+  border-color: rgba(250, 204, 21, 0.45);
+  background-color: rgba(250, 204, 21, 0.1);
+}
 .gr-column-section {
   margin-top: 1.25rem;
 }
@@ -3328,6 +3362,11 @@ a.gr-row-title:hover {
 }
 
 @media (max-width: 480px) {
+  .gr-star {
+    width: 16px;
+    height: 16px;
+  }
+
   .gr-search-sort {
     flex-wrap: wrap;
   }

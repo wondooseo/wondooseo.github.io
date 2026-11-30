@@ -706,7 +706,6 @@
           return a.title.localeCompare(b.title);
         }
         if (b.score !== a.score) return b.score - a.score;
-        if (Boolean(a.hasColumn) !== Boolean(b.hasColumn)) return a.hasColumn ? -1 : 1;
         return a.title.localeCompare(b.title);
       });
 
