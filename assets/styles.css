@@ -2734,6 +2734,48 @@ html:has(.kofi-dialog[open]) {
   gap: 0.55rem;
 }
 
+.gr-platform-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+}
+
+.gr-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  flex-shrink: 0;
+}
+
+.gr-lang-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.22rem 0.58rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  line-height: 1.25;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gr-lang-btn:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.gr-lang-btn.is-active {
+  background-color: var(--accent);
+  color: #ffffff;
+}
 .gr-platform-list {
   display: flex;
   flex-wrap: wrap;
@@ -3462,9 +3504,14 @@ a.gr-row-title:hover {
   }
 }
 
+.gr-article-gallery {
+  margin-top: 1.35rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gr-cover-link img,
   .gr-pill,
+  .gr-lang-btn,
   .gr-cta-btn {
     transition: none;
   }

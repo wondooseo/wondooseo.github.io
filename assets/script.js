@@ -662,7 +662,7 @@
         + specsHtml
         + playRecordHtml
         + (featured.summary
-          ? '<div class="gr-summary-block"><span class="gr-summary-label">Review Summary</span><p class="gr-editorial-excerpt">' + esc(featured.summary) + "</p></div>"
+          ? '<div class="gr-summary-block"><span class="gr-summary-label">Summary</span><p class="gr-editorial-excerpt">' + esc(featured.summary) + "</p></div>"
           : "")
         + '<div class="gr-editorial-actions">'
         + '<a class="gr-cta-btn" href="' + esc(colHref) + '">Read Review \u2192</a>'
@@ -856,7 +856,40 @@
     });
   }
 
+  function initReviewLangToggle() {
+    const toggle = document.querySelector("[data-gr-lang-toggle]");
+    if (!toggle) return;
+    const btns = Array.from(toggle.querySelectorAll("[data-gr-lang]"));
+    const nodes = Array.from(document.querySelectorAll("[data-i18n-en][data-i18n-ko]"));
+    if (!btns.length || !nodes.length) return;
+
+    function applyLang(lang) {
+      const normalized = lang === "ko" ? "ko" : "en";
+      nodes.forEach((el) => {
+        const text = normalized === "ko"
+          ? el.getAttribute("data-i18n-ko")
+          : el.getAttribute("data-i18n-en");
+        if (text !== null) {
+          el.textContent = text;
+          el.setAttribute("lang", normalized);
+        }
+      });
+      btns.forEach((btn) => {
+        const active = btn.getAttribute("data-gr-lang") === normalized;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyLang(btn.getAttribute("data-gr-lang") || "en");
+      });
+    });
+  }
+
   initGameReviewArchive();
   initGameReviewDetailStars();
+  initReviewLangToggle();
   initVisitorCounter();
 })();
