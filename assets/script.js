@@ -644,7 +644,6 @@
       editorialMount.innerHTML =
         '<div class="gr-kicker-row">'
         + '<span class="gr-kicker">Latest Editorial Column</span>'
-        + '<span class="gr-kicker-note">WD Score &amp; Analysis</span>'
         + "</div>"
         + '<div class="gr-editorial-grid">'
         + '<a class="gr-cover-link" href="' + esc(colHref) + '">'
@@ -658,7 +657,6 @@
         + '<span class="gr-score-badge ' + scoreTone(featured.score) + '">' + esc(featured.score) + "</span>"
         + renderHalfStars(featured.score, false)
         + "</span>"
-        + '<span class="gr-wd-tag">WD Score</span>'
         + "</div>"
         + specsHtml
         + playRecordHtml
@@ -714,9 +712,8 @@
 
     function renderArchive() {
       const list = getFilteredGames();
-      const totalCols = games.filter((g) => g.hasColumn).length;
       if (statsEl) {
-        statsEl.textContent = games.length + " Games \u00B7 " + totalCols + " Columns \u00B7 WD Score (0\u201310)";
+        statsEl.textContent = games.length + " Games";
       }
 
       const totalPages = Math.max(1, Math.ceil(list.length / perPage));
@@ -746,10 +743,6 @@
             ? '<p class="gr-row-sub">' + esc(g.oneLiner) + "</p>"
             : "";
 
-          const ctaHtml = g.hasColumn
-            ? '<a class="gr-row-cta" href="' + esc(colHref) + '">Read Column \u2192</a>'
-            : "";
-
           return '<article class="gr-archive-row">'
             + thumbHtml
             + '<div class="gr-row-main">'
@@ -762,7 +755,6 @@
             + '<span class="gr-score-badge ' + scoreTone(g.score) + '">' + esc(g.score) + "</span>"
             + renderHalfStars(g.score, false)
             + "</div>"
-            + ctaHtml
             + "</div>"
             + "</article>";
         }).join("");
