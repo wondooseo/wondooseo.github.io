@@ -3504,6 +3504,10 @@ a.gr-row-title:hover {
   }
 }
 
+.gr-article-gallery {
+  margin-top: 1.35rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gr-cover-link img,
   .gr-pill,
