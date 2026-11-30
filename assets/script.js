@@ -571,16 +571,31 @@
     }
 
     function scoreTone(score) {
-      if (score >= 8) return "gr-score--high";
-      if (score >= 5) return "gr-score--mid";
+      if (score >= 7) return "gr-score--high";
+      if (score >= 4) return "gr-score--mid";
       return "gr-score--low";
+    }
+
+    function getPlatforms(g) {
+      if (Array.isArray(g.platforms) && g.platforms.length) return g.platforms;
+      if (g.platform) return [g.platform];
+      return [];
+    }
+
+    function renderPlatformChips(platforms, showLabel) {
+      if (!platforms.length) return "";
+      const chips = platforms.map((p) => '<span class="gr-platform-chip">' + esc(p) + "</span>").join("");
+      return '<div class="gr-platform-list">'
+        + (showLabel ? '<span class="gr-platform-label">Played on</span>' : "")
+        + chips
+        + "</div>";
     }
 
     function renderHalfStars(score10, large) {
       const clamped = Math.max(0, Math.min(10, Math.round(Number(score10) || 0)));
       const starValue = clamped / 2;
       const cls = large ? "gr-stars gr-stars--lg" : "gr-stars";
-      const label = clamped + " out of 10 (" + starValue.toFixed(1) + " of 5 stars)";
+      const label = "WD Score " + clamped + " out of 10 (" + starValue.toFixed(1) + " of 5 stars)";
       let svgs = "";
       for (let i = 1; i <= 5; i++) {
         const starPath = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
@@ -601,14 +616,6 @@
       return '<span class="' + cls + '" role="img" aria-label="' + esc(label) + '">' + svgs + "</span>";
     }
 
-    function renderStaticDetailRatings() {
-      document.querySelectorAll("[data-gr-stars-score]").forEach((el) => {
-        const sc = Number(el.getAttribute("data-gr-stars-score"));
-        const isLg = el.getAttribute("data-gr-stars-size") === "lg";
-        el.innerHTML = renderHalfStars(sc, isLg);
-      });
-    }
-
     function renderFeaturedColumn() {
       const featured = games.find((g) => g.featured) || games.find((g) => g.hasColumn);
       if (!featured) {
@@ -617,32 +624,47 @@
       }
       const coverSrc = "../../assets/images/game-review/" + encodeURIComponent(featured.slug) + ".webp";
       const colHref = encodeURIComponent(featured.slug) + "/";
-      const halfStarNum = (featured.score / 2).toFixed(1);
-      const metaParts = [featured.studio, featured.release, featured.playtime, featured.metacritic ? "Metacritic " + featured.metacritic : ""]
-        .filter(Boolean)
-        .join(" \u00B7 ");
+      const platforms = getPlatforms(featured);
+
+      const specsHtml =
+        '<div class="gr-spec-grid gr-spec-grid--4">'
+        + '<div class="gr-spec-item"><span class="gr-spec-label">Genre</span><span class="gr-spec-value">' + esc(featured.genre || "-") + "</span></div>"
+        + '<div class="gr-spec-item"><span class="gr-spec-label">Developer</span><span class="gr-spec-value">' + esc(featured.developer || "-") + "</span></div>"
+        + '<div class="gr-spec-item"><span class="gr-spec-label">Publisher</span><span class="gr-spec-value">' + esc(featured.publisher || "-") + "</span></div>"
+        + '<div class="gr-spec-item"><span class="gr-spec-label">Release</span><span class="gr-spec-value">' + esc(featured.release || "-") + "</span></div>"
+        + "</div>";
+
+      const playChips = [];
+      if (featured.playtime) playChips.push('<span class="gr-play-chip">' + esc(featured.playtime) + "</span>");
+      if (featured.completion) playChips.push('<span class="gr-play-chip">' + esc(featured.completion) + "</span>");
+      const playRecordHtml = playChips.length
+        ? '<div class="gr-play-record"><span class="gr-play-record-title">My Play Record</span><div class="gr-play-chips">' + playChips.join("") + "</div></div>"
+        : "";
 
       editorialMount.innerHTML =
         '<div class="gr-kicker-row">'
         + '<span class="gr-kicker">Latest Editorial Column</span>'
-        + '<span class="gr-kicker-note">Featured Deep-Dive Analysis</span>'
+        + '<span class="gr-kicker-note">WD Score &amp; Analysis</span>'
         + "</div>"
         + '<div class="gr-editorial-grid">'
         + '<a class="gr-cover-link" href="' + esc(colHref) + '">'
-        + '<img src="' + esc(coverSrc) + '" alt="' + esc(featured.title) + ' cover art" width="640" height="360" loading="eager" decoding="async">'
+        + '<img src="' + esc(coverSrc) + '" alt="' + esc(featured.title) + ' box art" width="512" height="512" loading="eager" decoding="async">'
         + "</a>"
-        + "<div>"
-        + '<div class="gr-editorial-title-row">'
+        + '<div class="gr-editorial-body">'
         + '<h2 class="gr-editorial-title"><a href="' + esc(colHref) + '">' + esc(featured.title) + "</a></h2>"
-        + '<span class="gr-platform-chip">' + esc(featured.platform) + "</span>"
-        + "</div>"
+        + renderPlatformChips(platforms, true)
         + '<div class="gr-editorial-score-row">'
+        + '<span class="gr-score-pair">'
         + '<span class="gr-score-badge ' + scoreTone(featured.score) + '">' + esc(featured.score) + "</span>"
         + renderHalfStars(featured.score, false)
-        + '<span class="gr-score-label">' + esc(featured.score) + " / 10</span>"
+        + "</span>"
+        + '<span class="gr-wd-tag">WD Score</span>'
         + "</div>"
-        + (metaParts ? '<p class="gr-editorial-meta">' + esc(metaParts) + "</p>" : "")
-        + '<p class="gr-editorial-excerpt">' + esc(featured.summary || "") + "</p>"
+        + specsHtml
+        + playRecordHtml
+        + (featured.summary
+          ? '<div class="gr-summary-block"><span class="gr-summary-label">Column Summary</span><p class="gr-editorial-excerpt">' + esc(featured.summary) + "</p></div>"
+          : "")
         + '<div class="gr-editorial-actions">'
         + '<a class="gr-cta-btn" href="' + esc(colHref) + '">Read Column \u2192</a>'
         + "</div>"
@@ -653,10 +675,18 @@
     function getFilteredGames() {
       const q = state.query.trim().toLowerCase();
       const filtered = games.filter((g) => {
-        if (state.platform !== "ALL" && g.platform !== state.platform) return false;
+        const platforms = getPlatforms(g);
+        if (state.platform !== "ALL" && !platforms.includes(state.platform)) return false;
         if (state.columnsOnly && !g.hasColumn) return false;
         if (q) {
-          const hay = [g.title, g.platform, g.studio || "", g.summary || ""].join(" ").toLowerCase();
+          const hay = [
+            g.title,
+            platforms.join(" "),
+            g.genre || "",
+            g.developer || "",
+            g.publisher || "",
+            g.oneLiner || ""
+          ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -687,7 +717,7 @@
       const list = getFilteredGames();
       const totalCols = games.filter((g) => g.hasColumn).length;
       if (statsEl) {
-        statsEl.textContent = games.length + " Games \u00B7 " + totalCols + " Columns \u00B7 0\u201310 Scale (0.5\u2605 = 1 pt)";
+        statsEl.textContent = games.length + " Games \u00B7 " + totalCols + " Columns \u00B7 WD Score (0\u201310)";
       }
 
       const totalPages = Math.max(1, Math.ceil(list.length / perPage));
@@ -703,17 +733,19 @@
         archiveMount.innerHTML = slice.map((g) => {
           const coverSrc = "../../assets/images/game-review/" + encodeURIComponent(g.slug) + ".webp";
           const colHref = encodeURIComponent(g.slug) + "/";
+          const platforms = getPlatforms(g);
+
           const thumbHtml = g.hasColumn
-            ? '<a class="gr-row-thumb" href="' + esc(colHref) + '"><img src="' + esc(coverSrc) + '" alt="' + esc(g.title) + ' cover art" width="160" height="90" loading="lazy" decoding="async"></a>'
-            : '<div class="gr-row-thumb"><img src="' + esc(coverSrc) + '" alt="' + esc(g.title) + ' cover art" width="160" height="90" loading="lazy" decoding="async"></div>';
+            ? '<a class="gr-row-thumb" href="' + esc(colHref) + '"><img src="' + esc(coverSrc) + '" alt="' + esc(g.title) + ' box art" width="512" height="512" loading="lazy" decoding="async"></a>'
+            : '<div class="gr-row-thumb"><img src="' + esc(coverSrc) + '" alt="' + esc(g.title) + ' box art" width="512" height="512" loading="lazy" decoding="async"></div>';
 
           const titleHtml = g.hasColumn
             ? '<a class="gr-row-title" href="' + esc(colHref) + '">' + esc(g.title) + "</a>"
             : '<span class="gr-row-title">' + esc(g.title) + "</span>";
 
-          const subText = g.summary
-            ? '<p class="gr-row-sub">' + esc(g.summary) + "</p>"
-            : '<p class="gr-row-sub gr-row-sub--muted">' + esc(g.platform) + " Archive Entry \u00B7 Score " + esc(g.score) + " / 10</p>";
+          const oneLinerHtml = g.oneLiner
+            ? '<p class="gr-row-sub">' + esc(g.oneLiner) + "</p>"
+            : "";
 
           const ctaHtml = g.hasColumn
             ? '<a class="gr-row-cta" href="' + esc(colHref) + '">Read Column \u2192</a>'
@@ -722,16 +754,14 @@
           return '<article class="gr-archive-row">'
             + thumbHtml
             + '<div class="gr-row-main">'
-            + '<div class="gr-row-title-line">'
             + titleHtml
-            + '<span class="gr-platform-chip">' + esc(g.platform) + "</span>"
-            + "</div>"
-            + subText
+            + renderPlatformChips(platforms, false)
+            + oneLinerHtml
             + "</div>"
             + '<div class="gr-row-right">'
-            + '<div class="gr-row-score-pack">'
-            + renderHalfStars(g.score, false)
+            + '<div class="gr-score-pair">'
             + '<span class="gr-score-badge ' + scoreTone(g.score) + '">' + esc(g.score) + "</span>"
+            + renderHalfStars(g.score, false)
             + "</div>"
             + ctaHtml
             + "</div>"
@@ -824,7 +854,6 @@
       });
     }
 
-    renderStaticDetailRatings();
     renderFeaturedColumn();
     renderArchive();
   }
@@ -854,7 +883,7 @@
           svgs += '<svg class="gr-star" viewBox="0 0 24 24" aria-hidden="true"><path fill="rgba(148, 163, 184, 0.35)" d="' + starPath + '"></path></svg>';
         }
       }
-      el.innerHTML = '<span class="' + (isLg ? "gr-stars gr-stars--lg" : "gr-stars") + '" role="img" aria-label="' + clamped + ' out of 10 (' + val.toFixed(1) + ' of 5 stars)">' + svgs + "</span>";
+      el.innerHTML = '<span class="' + (isLg ? "gr-stars gr-stars--lg" : "gr-stars") + '" role="img" aria-label="WD Score ' + clamped + ' out of 10 (' + val.toFixed(1) + ' of 5 stars)">' + svgs + "</span>";
     });
   }
 
