@@ -651,13 +651,17 @@
         + '<img src="' + esc(coverSrc) + '" alt="' + esc(featured.title) + ' box art" width="512" height="512" loading="eager" decoding="async">'
         + "</a>"
         + '<div class="gr-editorial-body">'
+        + '<div class="gr-editorial-header">'
+        + '<div class="gr-editorial-heading-group">'
         + '<h2 class="gr-editorial-title"><a href="' + esc(colHref) + '">' + esc(featured.title) + "</a></h2>"
         + renderPlatformChips(platforms, true)
+        + "</div>"
         + '<div class="gr-editorial-score-row">'
         + '<span class="gr-score-pair">'
         + '<span class="gr-score-badge ' + scoreTone(featured.score) + '">' + esc(featured.score) + "</span>"
         + renderHalfStars(featured.score, false)
         + "</span>"
+        + "</div>"
         + "</div>"
         + specsHtml
         + playRecordHtml
