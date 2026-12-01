@@ -2873,6 +2873,21 @@ html:has(.kofi-dialog[open]) {
   gap: 0.65rem;
 }
 
+.gr-editorial-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+}
+
+.gr-editorial-heading-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
 .gr-editorial-title {
   margin: 0;
   font-size: 1.3rem;
