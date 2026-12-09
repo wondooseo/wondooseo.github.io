@@ -7,4 +7,4 @@ Personal homepage, academic CV, publications, and hobby notes (Game Reviews, Tra
 ## License & Copyright
 
 - **Source Code (`HTML`, `CSS`, `JavaScript`, and build scripts):** Licensed under the [MIT License](LICENSE).
-- **Personal Photos, Images (`assets/images/`), and Written Content:** `Copyright (c) 2026 Won-Doo Seo. All rights reserved.` Unauthorized reproduction, redistribution, or reuse without prior written permission is prohibited.
+- **Personal Photos, Images (`assets/images/`), and Written Content:** `Copyright (c) 2020–present Won-Doo Seo. All rights reserved.` Unauthorized reproduction, redistribution, or reuse without prior written permission is prohibited.
