@@ -1,6 +1,6 @@
 # Won-Doo Seo — Personal Website
 
-Personal homepage, academic CV, publications, and hobby notes (Game Reviews, Travel, and Kendo) hosted via GitHub Pages.
+Personal homepage hosted via GitHub Pages.
 
 - **Live Site:** https://wondooseo.github.io/
 
