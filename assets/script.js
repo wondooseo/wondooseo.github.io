@@ -43,10 +43,6 @@
         "aria-label",
         isDark ? "Switch to light mode" : "Switch to dark mode"
       );
-      themeToggleBtn.setAttribute(
-        "title",
-        isDark ? "Switch to light mode" : "Switch to dark mode"
-      );
     }
 
     if (themeLabel) {
@@ -441,7 +437,6 @@
       }
       if (isIgnored) {
         visitorCard.dataset.trackingIgnored = "true";
-        visitorCard.title = "Visitor counting paused on this browser (?track=on to resume)";
       }
       valueNodes.push(...visitorCard.querySelectorAll("[data-visitor-role]"));
     }
@@ -469,7 +464,6 @@
       }
       if (isIgnored) {
         footerVisitors.dataset.trackingIgnored = "true";
-        footerVisitors.title = "Visitor counting paused on this browser (?track=on to resume)";
       }
       valueNodes.push(...footerVisitors.querySelectorAll("[data-visitor-role]"));
     }
