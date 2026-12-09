@@ -3465,8 +3465,8 @@ a.gr-row-title:hover {
 }
 
 .not-found-art {
-  width: 160px;
-  height: 160px;
+  width: min(100%, 340px);
+  height: auto;
   image-rendering: pixelated;
 }
 
