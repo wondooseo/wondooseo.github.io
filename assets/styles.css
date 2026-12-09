@@ -68,7 +68,7 @@
   --kofi-cup-stroke: #17191f;
 
   /* Typography & Layout */
-  --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", sans-serif;
+  --font-sans: "Pretendard", "Pretendard JP", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", sans-serif;
   --container-max: 1220px;
   --sidebar-width: 276px;
   --radius-sm: 6px;
