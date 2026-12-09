@@ -27,4 +27,8 @@ Disallow: /
 User-agent: Bytespider
 Disallow: /
 
+# Opt out of image search indexing for personal photos and assets
+User-agent: Googlebot-Image
+Disallow: /assets/images/
+
 Sitemap: https://wondooseo.github.io/sitemap.xml
