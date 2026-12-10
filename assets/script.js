@@ -952,6 +952,7 @@
         '<p class="lightbox-caption"></p>' +
         '</div>';
 
+      const stageEl = dialog.querySelector(".lightbox-stage");
       imgEl = dialog.querySelector(".lightbox-img");
       captionEl = dialog.querySelector(".lightbox-caption");
       counterEl = dialog.querySelector(".lightbox-counter");
@@ -962,6 +963,27 @@
       prevBtn.addEventListener("click", () => showAt(currentIndex - 1));
       nextBtn.addEventListener("click", () => showAt(currentIndex + 1));
       closeBtn.addEventListener("click", () => dialog.close());
+
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      let trackingSwipe = false;
+
+      stageEl.addEventListener("touchstart", (event) => {
+        if (candidates.length <= 1 || event.touches.length !== 1) return;
+        swipeStartX = event.touches[0].clientX;
+        swipeStartY = event.touches[0].clientY;
+        trackingSwipe = true;
+      }, { passive: true });
+
+      stageEl.addEventListener("touchend", (event) => {
+        if (!trackingSwipe || candidates.length <= 1 || !event.changedTouches.length) return;
+        trackingSwipe = false;
+        const dx = event.changedTouches[0].clientX - swipeStartX;
+        const dy = event.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          showAt(currentIndex + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
 
       // Explicit light-dismiss fallback for browsers without closedby="any"
       dialog.addEventListener("click", (event) => {
