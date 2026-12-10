@@ -1050,7 +1050,7 @@
     topBtn.setAttribute("aria-label", "Scroll to top");
     topBtn.title = "Scroll to top";
     topBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>';
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>';
 
     const bottomBtn = document.createElement("button");
     bottomBtn.type = "button";
@@ -1058,11 +1058,13 @@
     bottomBtn.setAttribute("aria-label", "Scroll to bottom");
     bottomBtn.title = "Scroll to bottom";
     bottomBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>';
 
     group.appendChild(topBtn);
     group.appendChild(bottomBtn);
     document.body.appendChild(group);
+
+    const footerEl = document.querySelector(".site-footer");
 
     function scrollBehavior() {
       return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -1078,6 +1080,15 @@
       const y = window.scrollY || doc.scrollTop || 0;
       topBtn.disabled = y <= 40;
       bottomBtn.disabled = y >= maxScroll - 40;
+
+      let footerOffset = 0;
+      if (footerEl) {
+        const rect = footerEl.getBoundingClientRect();
+        if (rect.top < window.innerHeight) {
+          footerOffset = Math.ceil(window.innerHeight - rect.top);
+        }
+      }
+      group.style.setProperty("--fab-footer-offset", footerOffset + "px");
     }
 
     topBtn.addEventListener("click", () => {
