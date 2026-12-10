@@ -1,0 +1,162 @@
+name: Site Quality Checks
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate SEO, Sitemap, and Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run SEO, sitemap, JSON-LD, and image checks
+        run: |
+          python3 - <<'PY'
+          import html
+          import json
+          import pathlib
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = pathlib.Path(".").resolve()
+          errors = []
+
+          # 1. Parse sitemap.xml
+          sitemap_path = root / "sitemap.xml"
+          if not sitemap_path.is_file():
+              print("ERR: sitemap.xml is missing")
+              sys.exit(1)
+
+          tree = ET.parse(sitemap_path)
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          sitemap_urls = {
+              loc.text.strip()
+              for loc in tree.findall(".//sm:loc", ns)
+              if loc.text and loc.text.strip()
+          }
+
+          # 2. Walk all indexable HTML pages (excluding 404.html, .git, .agents, assets)
+          html_files = sorted(
+              p for p in root.rglob("*.html")
+              if not any(part in {".git", ".agents", "assets"} for part in p.relative_to(root).parts)
+              and p.name != "404.html"
+          )
+
+          seen_canonicals = set()
+          json_ld_count = 0
+
+          def strip_decode(text: str) -> str:
+              return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+          for page in html_files:
+              rel = page.relative_to(root).as_posix()
+              raw = page.read_text(encoding="utf-8")
+
+              canon_matches = re.findall(r'<link rel="canonical" href="([^"]+)">', raw)
+              if len(canon_matches) != 1:
+                  errors.append(f"{rel}: canonical count = {len(canon_matches)}")
+              else:
+                  canon = canon_matches[0]
+                  seen_canonicals.add(canon)
+                  if canon not in sitemap_urls:
+                      errors.append(f"{rel}: canonical '{canon}' missing from sitemap.xml")
+
+              for prop in ("og:type", "og:site_name", "og:title", "og:description", "og:url", "og:image"):
+                  if not re.search(rf'<meta property="{re.escape(prop)}" content="([^"]*)"', raw):
+                      errors.append(f"{rel}: missing meta property {prop}")
+
+              if '<meta name="twitter:card" content="summary_large_image">' not in raw:
+                  errors.append(f"{rel}: missing twitter:card summary_large_image")
+
+              og_desc_m = re.search(r'<meta property="og:description" content="([^"]*)"', raw)
+              og_title_m = re.search(r'<meta property="og:title" content="([^"]*)"', raw)
+              title_m = re.search(r"<title>(.*?)</title>", raw, re.DOTALL)
+              sub_m = re.search(r'<p class="page-subtitle">(.*?)</p>', raw, re.DOTALL)
+              h1_m = re.search(r'<h1 class="page-title">(.*?)</h1>', raw, re.DOTALL)
+
+              og_desc = strip_decode(og_desc_m.group(1)) if og_desc_m else ""
+              og_title = strip_decode(og_title_m.group(1)) if og_title_m else ""
+              title_val = strip_decode(title_m.group(1)) if title_m else ""
+              sub_val = strip_decode(sub_m.group(1)) if sub_m else ""
+              h1_val = strip_decode(h1_m.group(1)) if h1_m else ""
+
+              if rel == "index.html":
+                  meta_m = re.search(r'<meta name="description" content="([^"]*)"', raw)
+                  meta_desc = strip_decode(meta_m.group(1)) if meta_m else ""
+                  if og_desc != meta_desc:
+                      errors.append(f"{rel}: og:description mismatch with meta description")
+              elif rel == "publications/index.html":
+                  if og_desc != "Research output":
+                      errors.append(f"{rel}: expected og:description='Research output', got '{og_desc}'")
+              else:
+                  if og_desc != sub_val:
+                      errors.append(f"{rel}: og:description ('{og_desc}') != page-subtitle ('{sub_val}')")
+
+              if re.match(r"^hobbies/travel/[^/]+/index\.html$", rel):
+                  if title_val != "Travel \u2014 Won-Doo Seo":
+                      errors.append(f"{rel}: unexpected title '{title_val}'")
+                  if og_title != h1_val:
+                      errors.append(f"{rel}: og:title ('{og_title}') != h1 ('{h1_val}')")
+                  if '<span class="eyebrow-sep" aria-hidden="true">&rsaquo;</span>' not in raw:
+                      errors.append(f"{rel}: missing .eyebrow-sep")
+
+              if re.match(r"^hobbies/game-review/[^/]+/index\.html$", rel):
+                  if title_val != "Game Review \u2014 Won-Doo Seo":
+                      errors.append(f"{rel}: unexpected title '{title_val}'")
+                  if og_title != h1_val:
+                      errors.append(f"{rel}: og:title ('{og_title}') != h1 ('{h1_val}')")
+                  if '<span class="eyebrow-sep" aria-hidden="true">&rsaquo;</span>' not in raw:
+                      errors.append(f"{rel}: missing .eyebrow-sep")
+
+              for block in re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>', raw):
+                  json_ld_count += 1
+                  try:
+                      parsed = json.loads(block)
+                      if isinstance(parsed, dict) and "worksFor" in parsed:
+                          errors.append(f"{rel}: unexpected worksFor in JSON-LD")
+                  except Exception as exc:
+                      errors.append(f"{rel}: invalid JSON-LD ({exc})")
+
+              me_count = len(re.findall(r'rel="noopener noreferrer me"', raw))
+              if me_count < 12:
+                  errors.append(f"{rel}: rel='noopener noreferrer me' count = {me_count} (<12)")
+
+          for extra in sorted(sitemap_urls - seen_canonicals):
+              errors.append(f"sitemap.xml: stale URL with no matching HTML canonical -> {extra}")
+
+          # 3. Check all <img> tags across every HTML file (including 404.html)
+          all_html = sorted(
+              p for p in root.rglob("*.html")
+              if not any(part in {".git", ".agents", "assets"} for part in p.relative_to(root).parts)
+          )
+          img_count = 0
+          for page in all_html:
+              rel = page.relative_to(root).as_posix()
+              raw = page.read_text(encoding="utf-8")
+              for tag in re.findall(r"<img\b[^>]*>", raw):
+                  img_count += 1
+                  if not re.search(r'\bwidth="[^"]+"', tag) or not re.search(r'\bheight="[^"]+"', tag):
+                      errors.append(f"{rel}: <img> missing width/height -> {tag[:80]}")
+                  if 'decoding="async"' not in tag:
+                      errors.append(f"{rel}: <img> missing decoding=\"async\" -> {tag[:80]}")
+                  src_m = re.search(r'\bsrc="([^"]+)"', tag)
+                  if src_m:
+                      src = src_m.group(1)
+                      if not src.startswith(("http://", "https://", "data:")):
+                          target = (root / src.lstrip("/")) if src.startswith("/") else (page.parent / src).resolve()
+                          if not target.is_file():
+                              errors.append(f"{rel}: missing image file '{src}'")
+
+          print(f"HTML verified: {len(html_files)} | JSON-LD verified: {json_ld_count} | Images verified: {img_count} | Errors: {len(errors)}")
+          for err in errors:
+              print(f"ERR: {err}")
+          if errors:
+              sys.exit(1)
+          PY
