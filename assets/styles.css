@@ -3795,6 +3795,49 @@ a.gr-row-title:hover {
   }
 }
 
+/* ---------- Cross-Document View Transitions (Pure Cross-Fade) ---------- */
+
+@view-transition {
+  navigation: auto;
+}
+
+.site-header {
+  view-transition-name: site-header;
+}
+
+.sidebar {
+  view-transition-name: site-sidebar;
+}
+
+.main-col {
+  view-transition-name: page-main;
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-old(site-sidebar),
+::view-transition-new(site-sidebar) {
+  animation: none;
+}
+
+::view-transition-old(page-main) {
+  animation: page-fade-out 160ms ease both;
+}
+
+::view-transition-new(page-main) {
+  animation: page-fade-in 160ms ease both;
+}
+
+@keyframes page-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cv-download-btn,
   .lightbox-close,
@@ -3802,5 +3845,54 @@ a.gr-row-title:hover {
   .scroll-fab-group,
   .scroll-fab {
     transition: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------- Print Stylesheet ---------- */
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #111827;
+  }
+
+  .site-header,
+  .sidebar,
+  .scroll-fab-group,
+  .mobile-drawer,
+  .cv-download-btn,
+  .skip-link,
+  .footer-profiles,
+  .subnav-pills,
+  .gr-lang-toggle,
+  .lightbox-dialog,
+  .kofi-dialog {
+    display: none !important;
+  }
+
+  .page-shell {
+    padding-top: 0;
+  }
+
+  .layout-grid {
+    display: block;
+  }
+
+  .card {
+    box-shadow: none;
+    border-color: #d1d5db;
+    background: #ffffff;
+    color: #111827;
+  }
+
+  .pub-card,
+  .entry-item,
+  .kendo-news-item {
+    break-inside: avoid;
   }
 }
