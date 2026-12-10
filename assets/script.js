@@ -900,7 +900,217 @@
     });
   }
 
+  function initImageLightbox() {
+    const candidates = Array.from(
+      document.querySelectorAll(".article-figure img, .kendo-photo-card img")
+    ).filter((img) => !img.closest("a[href]"));
+    if (!candidates.length || typeof HTMLDialogElement === "undefined") return;
+
+    let dialog = null;
+    let imgEl = null;
+    let captionEl = null;
+    let counterEl = null;
+    let prevBtn = null;
+    let nextBtn = null;
+    let closeBtn = null;
+    let currentIndex = 0;
+    let lastTrigger = null;
+
+    function getCaption(targetImg) {
+      const fig = targetImg.closest("figure");
+      const cap = fig ? fig.querySelector("figcaption") : null;
+      if (cap && cap.textContent.trim()) {
+        return cap.textContent.trim();
+      }
+      return (targetImg.getAttribute("alt") || "").trim();
+    }
+
+    function ensureLightbox() {
+      if (dialog) return dialog;
+
+      dialog = document.createElement("dialog");
+      dialog.className = "lightbox-dialog";
+      dialog.setAttribute("aria-label", "Image preview");
+      dialog.setAttribute("closedby", "any");
+      dialog.innerHTML =
+        '<div class="lightbox-shell">' +
+        '<div class="lightbox-topbar">' +
+        '<span class="lightbox-counter" aria-live="polite"></span>' +
+        '<button type="button" class="lightbox-close" aria-label="Close image preview">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>' +
+        '</button>' +
+        '</div>' +
+        '<div class="lightbox-stage">' +
+        '<button type="button" class="lightbox-nav lightbox-nav--prev" aria-label="Previous image">' +
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>' +
+        '</button>' +
+        '<img class="lightbox-img" alt="" draggable="false">' +
+        '<button type="button" class="lightbox-nav lightbox-nav--next" aria-label="Next image">' +
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>' +
+        '</button>' +
+        '</div>' +
+        '<p class="lightbox-caption"></p>' +
+        '</div>';
+
+      imgEl = dialog.querySelector(".lightbox-img");
+      captionEl = dialog.querySelector(".lightbox-caption");
+      counterEl = dialog.querySelector(".lightbox-counter");
+      prevBtn = dialog.querySelector(".lightbox-nav--prev");
+      nextBtn = dialog.querySelector(".lightbox-nav--next");
+      closeBtn = dialog.querySelector(".lightbox-close");
+
+      prevBtn.addEventListener("click", () => showAt(currentIndex - 1));
+      nextBtn.addEventListener("click", () => showAt(currentIndex + 1));
+      closeBtn.addEventListener("click", () => dialog.close());
+
+      // Explicit light-dismiss fallback for browsers without closedby="any"
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+
+      dialog.addEventListener("keydown", (event) => {
+        if (candidates.length <= 1) return;
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          showAt(currentIndex - 1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          showAt(currentIndex + 1);
+        }
+      });
+
+      dialog.addEventListener("close", () => {
+        if (lastTrigger && typeof lastTrigger.focus === "function") {
+          lastTrigger.focus();
+        }
+      });
+
+      document.body.appendChild(dialog);
+      return dialog;
+    }
+
+    function showAt(index) {
+      const total = candidates.length;
+      currentIndex = ((index % total) + total) % total;
+      const target = candidates[currentIndex];
+      const src = target.currentSrc || target.getAttribute("src") || target.src;
+      imgEl.src = src;
+      imgEl.alt = target.getAttribute("alt") || "";
+
+      const caption = getCaption(target);
+      captionEl.textContent = caption;
+      captionEl.hidden = !caption;
+
+      counterEl.textContent = total > 1 ? (currentIndex + 1) + " / " + total : "";
+      const multi = total > 1;
+      prevBtn.hidden = !multi;
+      nextBtn.hidden = !multi;
+    }
+
+    function openAt(index, trigger) {
+      ensureLightbox();
+      lastTrigger = trigger;
+      showAt(index);
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      if (closeBtn) closeBtn.focus();
+    }
+
+    candidates.forEach((img, index) => {
+      img.classList.add("is-lightbox-trigger");
+      img.setAttribute("tabindex", "0");
+      img.setAttribute("role", "button");
+      if (!img.getAttribute("aria-label")) {
+        const altText = (img.getAttribute("alt") || "").trim();
+        img.setAttribute("aria-label", altText ? "Enlarge image: " + altText : "Enlarge image");
+      }
+      img.addEventListener("click", () => openAt(index, img));
+      img.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openAt(index, img);
+        }
+      });
+    });
+  }
+
+  function initScrollControls() {
+    const group = document.createElement("div");
+    group.className = "scroll-fab-group";
+    group.setAttribute("role", "region");
+    group.setAttribute("aria-label", "Page scroll controls");
+    group.hidden = true;
+
+    const topBtn = document.createElement("button");
+    topBtn.type = "button";
+    topBtn.className = "scroll-fab";
+    topBtn.setAttribute("aria-label", "Scroll to top");
+    topBtn.title = "Scroll to top";
+    topBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>';
+
+    const bottomBtn = document.createElement("button");
+    bottomBtn.type = "button";
+    bottomBtn.className = "scroll-fab";
+    bottomBtn.setAttribute("aria-label", "Scroll to bottom");
+    bottomBtn.title = "Scroll to bottom";
+    bottomBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>';
+
+    group.appendChild(topBtn);
+    group.appendChild(bottomBtn);
+    document.body.appendChild(group);
+
+    const footerEl = document.querySelector(".site-footer");
+
+    function scrollBehavior() {
+      return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    }
+
+    function updateState() {
+      const doc = document.documentElement;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      const isScrollable = maxScroll > 160;
+      group.hidden = !isScrollable;
+      if (!isScrollable) return;
+
+      const y = window.scrollY || doc.scrollTop || 0;
+      topBtn.disabled = y <= 40;
+      bottomBtn.disabled = y >= maxScroll - 40;
+
+      let footerOffset = 0;
+      if (footerEl) {
+        const rect = footerEl.getBoundingClientRect();
+        if (rect.top < window.innerHeight) {
+          footerOffset = Math.ceil(window.innerHeight - rect.top);
+        }
+      }
+      group.style.setProperty("--fab-footer-offset", footerOffset + "px");
+    }
+
+    topBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    });
+
+    bottomBtn.addEventListener("click", () => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: scrollBehavior() });
+    });
+
+    window.addEventListener("scroll", updateState, { passive: true });
+    window.addEventListener("resize", updateState, { passive: true });
+    window.addEventListener("load", updateState);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(updateState).observe(document.body);
+    }
+    updateState();
+  }
+
   initImageSaveProtection();
+  initImageLightbox();
+  initScrollControls();
   initGameReviewArchive();
   initGameReviewDetailStars();
   initReviewLangToggle();
