@@ -3691,6 +3691,14 @@ a.gr-row-title:hover {
   background-color: var(--bg-subtle);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  opacity: 0.48;
+  transition: opacity 0.15s ease;
+}
+
+.scroll-fab-group:hover,
+.scroll-fab-group:focus-within,
+.scroll-fab-group:active {
+  opacity: 1;
 }
 
 .scroll-fab-group[hidden] {
@@ -3761,10 +3769,19 @@ a.gr-row-title:hover {
   }
 }
 
+@media (min-width: 1320px) {
+  .scroll-fab-group {
+    left: calc(50% + var(--container-max) / 2 - 0.5rem);
+    right: auto;
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cv-download-btn,
   .lightbox-close,
   .lightbox-nav,
+  .scroll-fab-group,
   .scroll-fab {
     transition: none;
   }
