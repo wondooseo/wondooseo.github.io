@@ -1,4 +1,4 @@
-name: Daily Conference Calendar Sync
+name: Daily Calendar & Exhibition Sync
 
 on:
   schedule:
@@ -11,7 +11,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  sync-conferences:
+  sync-calendar-data:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main repository
@@ -22,28 +22,39 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Fetch latest conference schedules
+      - name: Fetch latest conference and exhibition schedules
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python scripts/update_conferences.py
+          python scripts/update_exhibitions.py
           cp data/conferences.json /tmp/new_conferences.json
-          git checkout -- data/conferences.json
+          cp data/exhibitions.json /tmp/new_exhibitions.json
+          git checkout -- data/conferences.json data/exhibitions.json
 
       - name: Compare against conference-data branch
         id: diff
         run: |
           git fetch origin conference-data
           git show origin/conference-data:data/conferences.json > /tmp/old_conferences.json || echo '{"conferences":[]}' > /tmp/old_conferences.json
+          git show origin/conference-data:data/exhibitions.json > /tmp/old_exhibitions.json || echo '{"exhibitions":[]}' > /tmp/old_exhibitions.json
           python3 - <<'PY'
           import json
           import os
           from pathlib import Path
 
-          old_data = json.loads(Path("/tmp/old_conferences.json").read_text(encoding="utf-8"))
-          new_data = json.loads(Path("/tmp/new_conferences.json").read_text(encoding="utf-8"))
-          changed = old_data.get("conferences", []) != new_data.get("conferences", [])
+          old_conf = json.loads(Path("/tmp/old_conferences.json").read_text(encoding="utf-8"))
+          new_conf = json.loads(Path("/tmp/new_conferences.json").read_text(encoding="utf-8"))
+          old_expo = json.loads(Path("/tmp/old_exhibitions.json").read_text(encoding="utf-8"))
+          new_expo = json.loads(Path("/tmp/new_exhibitions.json").read_text(encoding="utf-8"))
+
+          changed = (
+              old_conf.get("conferences", []) != new_conf.get("conferences", [])
+              or old_expo.get("exhibitions", []) != new_expo.get("exhibitions", [])
+          )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"changed={'true' if changed else 'false'}\n")
-          print(f"Conferences changed: {changed}")
+          print(f"Calendar or exhibition data changed: {changed}")
           PY
 
       - name: Open or update PR against conference-data
@@ -54,9 +65,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B bot/update-conferences origin/conference-data
+          mkdir -p data
           cp /tmp/new_conferences.json data/conferences.json
-          git add data/conferences.json
-          git commit -m "[Update] Refresh conference schedule data"
+          cp /tmp/new_exhibitions.json data/exhibitions.json
+          git add data/conferences.json data/exhibitions.json
+          git commit -m "[Update] Refresh conference and exhibition data"
           git push --force origin bot/update-conferences
 
           open_count="$(gh pr list --base conference-data --head bot/update-conferences --state open --json number --jq length)"
@@ -64,8 +77,8 @@ jobs:
             gh pr create \
               --base conference-data \
               --head bot/update-conferences \
-              --title "[Update] Refresh conference schedule data" \
-              --body "Automated daily conference schedule check detected changes in upcoming dates or submission deadlines. Merging this PR updates the live \`/calendar/\` page immediately without modifying \`develop\` or \`main\`."
+              --title "[Update] Refresh conference and exhibition data" \
+              --body "Automated daily check detected updates in upcoming conferences or major tech/health exhibitions. Merging this PR updates the live \`/calendar/\` page immediately without modifying \`develop\` or \`main\`."
           else
             echo "Existing PR against conference-data updated with latest commit."
           fi
