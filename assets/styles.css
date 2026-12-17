@@ -3962,9 +3962,20 @@ a.gr-row-title:hover {
 
 .conf-cal-nav-btn {
   min-height: 32px;
-  padding: 0.32rem 0.68rem;
+  padding: 0.32rem 0.5rem;
   font-size: 0.82rem;
   white-space: nowrap;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#conf-cal-prev,
+#conf-cal-next {
+  width: 108px;
+}
+
+#conf-cal-today {
+  width: 68px;
 }
 
 .conf-cal-nav-btn:disabled {
