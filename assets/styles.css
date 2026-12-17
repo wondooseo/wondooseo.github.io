@@ -3941,17 +3941,6 @@ a.gr-row-title:hover {
   gap: 0.75rem;
 }
 
-.conf-cal-title-wrap {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-.conf-cal-summary {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
 
 .conf-cal-controls {
   display: inline-flex;

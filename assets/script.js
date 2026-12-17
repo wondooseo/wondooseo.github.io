@@ -1137,7 +1137,6 @@
     if (!gridEl || !calGridEl || !filterWrap) return;
 
     const calTitleEl = document.getElementById("conf-cal-title");
-    const calSummaryEl = document.getElementById("conf-cal-summary");
     const calDetailEl = document.getElementById("conf-cal-detail");
     const updatedAtEl = document.getElementById("conf-updated-at");
     const filterStatusEl = document.getElementById("conf-filter-status");
@@ -1408,11 +1407,6 @@
 
       if (calTitleEl) {
         calTitleEl.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
-      }
-      if (calSummaryEl) {
-        calSummaryEl.textContent = activeSpansInMonth.length
-          ? activeSpansInMonth.length + (activeSpansInMonth.length === 1 ? " scheduled item" : " scheduled items")
-          : "No scheduled events this month";
       }
 
       const weeksHtml = [];
