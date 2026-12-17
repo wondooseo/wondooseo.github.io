@@ -3973,6 +3973,14 @@ a.gr-row-title:hover {
   pointer-events: none;
 }
 
+.conf-cal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
 .conf-cal-legend {
   display: flex;
   flex-wrap: wrap;
