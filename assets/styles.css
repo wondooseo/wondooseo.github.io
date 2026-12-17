@@ -4173,7 +4173,7 @@ a.gr-row-title:hover {
 }
 
 .conf-span-bar {
-  pointer-events: auto;
+  pointer-events: none;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -4188,13 +4188,7 @@ a.gr-row-title:hover {
   font-weight: 600;
   line-height: 1;
   text-align: left;
-  cursor: pointer;
   overflow: hidden;
-  transition: filter 0.12s ease;
-}
-
-.conf-span-bar:hover {
-  filter: brightness(0.95);
 }
 
 .conf-span-bar.is-start {
