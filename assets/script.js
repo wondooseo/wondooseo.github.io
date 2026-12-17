@@ -1130,6 +1130,500 @@
     updateState();
   }
 
+  function initConferenceCalendar() {
+    const gridEl = document.getElementById("conf-grid");
+    const calGridEl = document.getElementById("conf-cal-grid");
+    const filterWrap = document.getElementById("conf-filters");
+    if (!gridEl || !calGridEl || !filterWrap) return;
+
+    const calTitleEl = document.getElementById("conf-cal-title");
+    const calSummaryEl = document.getElementById("conf-cal-summary");
+    const calDetailEl = document.getElementById("conf-cal-detail");
+    const listCountEl = document.getElementById("conf-list-count");
+    const updatedAtEl = document.getElementById("conf-updated-at");
+    const filterStatusEl = document.getElementById("conf-filter-status");
+    const prevBtn = document.getElementById("conf-cal-prev");
+    const nextBtn = document.getElementById("conf-cal-next");
+    const todayBtn = document.getElementById("conf-cal-today");
+
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const MONTH_SHORT = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    let allConferences = [];
+    let activeField = "all";
+    const now = new Date();
+    const minYear = now.getFullYear();
+    const minMonth = now.getMonth();
+    const todayIso = toIsoDate(minYear, minMonth, now.getDate());
+    let viewYear = minYear;
+    let viewMonth = minMonth;
+    let selectedIso = todayIso;
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function pad2(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+
+    function toIsoDate(year, monthIndex, day) {
+      return year + "-" + pad2(monthIndex + 1) + "-" + pad2(day);
+    }
+
+    function parseIsoDate(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const parts = iso.split("-").map(Number);
+      return { year: parts[0], month: parts[1] - 1, day: parts[2] };
+    }
+
+    function addDaysIso(iso, deltaDays) {
+      const p = parseIsoDate(iso);
+      if (!p) return "";
+      const dt = new Date(Date.UTC(p.year, p.month, p.day + deltaDays));
+      return dt.getUTCFullYear() + "-" + pad2(dt.getUTCMonth() + 1) + "-" + pad2(dt.getUTCDate());
+    }
+
+    function isBeforeMinMonth(year, month) {
+      return year < minYear || (year === minYear && month < minMonth);
+    }
+
+    function isAtOrBeforeMinMonth(year, month) {
+      return year < minYear || (year === minYear && month <= minMonth);
+    }
+
+    function fieldSlug(field) {
+      if (field === "CV") return "cv";
+      if (field === "Signal") return "signal";
+      if (field === "Healthcare") return "healthcare";
+      return "aiml";
+    }
+
+    function fieldBadgeClass(field) {
+      if (field === "CV") return "type-badge type-badge--domestic";
+      if (field === "Signal") return "type-badge type-badge--journal";
+      if (field === "Healthcare") return "type-badge type-badge--patent";
+      return "type-badge type-badge--conference";
+    }
+
+    function computeDday(isoDate, endIsoDate) {
+      if (!isoDate) return { label: "TBA", urgent: false };
+      const startParts = parseIsoDate(isoDate);
+      if (!startParts) return { label: isoDate, urgent: false };
+      const todayUtc = Date.UTC(minYear, minMonth, now.getDate());
+      const startUtc = Date.UTC(startParts.year, startParts.month, startParts.day);
+      const diffDays = Math.round((startUtc - todayUtc) / 86400000);
+      if (diffDays > 0) {
+        return { label: "D-" + diffDays, urgent: diffDays <= 45 };
+      }
+      if (diffDays === 0) {
+        return { label: "Today", urgent: true };
+      }
+      if (endIsoDate) {
+        const endParts = parseIsoDate(endIsoDate);
+        if (endParts) {
+          const endUtc = Date.UTC(endParts.year, endParts.month, endParts.day);
+          if (todayUtc <= endUtc) return { label: "Ongoing", urgent: true };
+        }
+      }
+      return { label: "Ended", urgent: false };
+    }
+
+    function getFilteredConferences() {
+      return allConferences.filter((c) => activeField === "all" || c.field === activeField);
+    }
+
+    function buildSpanningEvents(filtered) {
+      const spans = [];
+      filtered.forEach((conf) => {
+        if (conf.deadline_date) {
+          const subStart = conf.submission_start || addDaysIso(conf.deadline_date, -9);
+          spans.push({
+            id: conf.id + ":deadline",
+            kind: "deadline",
+            mod: fieldSlug(conf.field),
+            start: subStart,
+            end: conf.deadline_date,
+            label: conf.title + " Submission (" + (conf.deadline_label || "Deadline") + ")",
+            conf: conf
+          });
+        }
+        if (conf.start) {
+          const confEnd = conf.end || conf.start;
+          spans.push({
+            id: conf.id + ":conf",
+            kind: "conference",
+            mod: fieldSlug(conf.field),
+            start: conf.start,
+            end: confEnd,
+            label: conf.title + " " + conf.year,
+            conf: conf
+          });
+        }
+      });
+      spans.sort((a, b) => {
+        if (a.start !== b.start) return a.start < b.start ? -1 : 1;
+        return a.end > b.end ? -1 : 1;
+      });
+      return spans;
+    }
+
+    function formatShortMonthButton(year, month) {
+      return MONTH_SHORT[month] + " " + year;
+    }
+
+    function updateNavButtons() {
+      const prevDate = new Date(viewYear, viewMonth - 1, 1);
+      const nextDate = new Date(viewYear, viewMonth + 1, 1);
+      const prevStr = formatShortMonthButton(prevDate.getFullYear(), prevDate.getMonth());
+      const nextStr = formatShortMonthButton(nextDate.getFullYear(), nextDate.getMonth());
+
+      if (prevBtn) {
+        const atFloor = isAtOrBeforeMinMonth(viewYear, viewMonth);
+        prevBtn.disabled = atFloor;
+        prevBtn.textContent = "\u2039 " + prevStr;
+        prevBtn.setAttribute("aria-label", "Previous month (" + prevStr + ")");
+      }
+      if (nextBtn) {
+        nextBtn.textContent = nextStr + " \u203A";
+        nextBtn.setAttribute("aria-label", "Next month (" + nextStr + ")");
+      }
+    }
+
+    function renderDetailPanel(spans) {
+      if (!calDetailEl) return;
+      if (!selectedIso) {
+        calDetailEl.innerHTML =
+          '<p class="conf-cal-detail-empty">Select a highlighted date or schedule bar to inspect conference details.</p>';
+        return;
+      }
+
+      const matches = spans.filter((ev) => selectedIso >= ev.start && selectedIso <= ev.end);
+      if (!matches.length) {
+        calDetailEl.innerHTML =
+          '<p class="conf-cal-detail-empty">No tracked conference sessions or submission windows fall on ' + escapeHtml(selectedIso) + ".</p>";
+        return;
+      }
+
+      const itemsHtml = matches.map((ev) => {
+        const c = ev.conf;
+        let kindBadge = "";
+        let scheduleMeta = "";
+
+        if (ev.kind === "deadline") {
+          const isDeadlineDay = selectedIso === c.deadline_date;
+          kindBadge = isDeadlineDay
+            ? '<span class="conf-dday">' + escapeHtml(c.deadline_label || "Deadline") + " (Due Today)</span>"
+            : '<span class="conf-dday">' + escapeHtml(c.title) + " Submission Available</span>";
+          scheduleMeta =
+            escapeHtml((c.deadline_label || "Submission") + " window: " + ev.start + " ~ " + c.deadline_date) +
+            " \u00b7 Conference: " + escapeHtml(c.date_text || (c.start + " ~ " + c.end)) +
+            " (" + escapeHtml(c.location || "TBA") + ")";
+        } else {
+          kindBadge = '<span class="conf-dday">Conference Dates</span>';
+          scheduleMeta = escapeHtml(c.date_text || (c.start + " ~ " + c.end)) + " \u00b7 " + escapeHtml(c.location || "TBA");
+        }
+
+        const linkHtml = c.link
+          ? '<div class="pub-links"><a class="pub-link-btn" href="' + escapeHtml(c.link) + '" target="_blank" rel="noopener noreferrer">Official Site &#x2197;</a></div>'
+          : "";
+
+        return (
+          '<div class="conf-detail-item">' +
+            '<div class="conf-detail-main">' +
+              '<div class="conf-detail-badges">' +
+                '<span class="' + fieldBadgeClass(c.field) + '">' + escapeHtml(c.field) + "</span>" +
+                kindBadge +
+              "</div>" +
+              '<div class="conf-detail-title">' + escapeHtml(c.title + " " + c.year) + "</div>" +
+              '<div class="conf-detail-sub">' + escapeHtml(c.full_name) + "</div>" +
+              '<div class="conf-detail-meta">' + scheduleMeta + "</div>" +
+            "</div>" +
+            linkHtml +
+          "</div>"
+        );
+      }).join("");
+
+      calDetailEl.innerHTML = '<div class="conf-detail-list">' + itemsHtml + "</div>";
+    }
+
+    function renderMonthCalendar() {
+      const filtered = getFilteredConferences();
+      const spans = buildSpanningEvents(filtered);
+
+      const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthLastDay = new Date(viewYear, viewMonth, 0).getDate();
+
+      const gridDays = [];
+      for (let i = firstDow - 1; i >= 0; i--) {
+        const prevDay = prevMonthLastDay - i;
+        const pm = viewMonth === 0 ? 11 : viewMonth - 1;
+        const py = viewMonth === 0 ? viewYear - 1 : viewYear;
+        gridDays.push({
+          day: prevDay,
+          iso: toIsoDate(py, pm, prevDay),
+          isOutside: true
+        });
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        gridDays.push({
+          day: day,
+          iso: toIsoDate(viewYear, viewMonth, day),
+          isOutside: false
+        });
+      }
+      const totalCells = gridDays.length <= 35 ? 35 : 42;
+      let nextDay = 1;
+      while (gridDays.length < totalCells) {
+        const nm = viewMonth === 11 ? 0 : viewMonth + 1;
+        const ny = viewMonth === 11 ? viewYear + 1 : viewYear;
+        gridDays.push({
+          day: nextDay,
+          iso: toIsoDate(ny, nm, nextDay),
+          isOutside: true
+        });
+        nextDay++;
+      }
+
+      const monthPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
+      const monthFirstIso = toIsoDate(viewYear, viewMonth, 1);
+      const monthLastIso = toIsoDate(viewYear, viewMonth, daysInMonth);
+      const activeSpansInMonth = spans.filter((ev) => ev.end >= monthFirstIso && ev.start <= monthLastIso);
+
+      if (!selectedIso || !selectedIso.startsWith(monthPrefix)) {
+        const firstInMonth = activeSpansInMonth.find((ev) => ev.start >= monthFirstIso) || activeSpansInMonth[0];
+        selectedIso = firstInMonth ? (firstInMonth.start < monthFirstIso ? monthFirstIso : firstInMonth.start) : "";
+      }
+
+      if (calTitleEl) {
+        calTitleEl.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
+      }
+      if (calSummaryEl) {
+        calSummaryEl.textContent = activeSpansInMonth.length
+          ? activeSpansInMonth.length + (activeSpansInMonth.length === 1 ? " scheduled item" : " scheduled items")
+          : "No scheduled events this month";
+      }
+
+      const weeksHtml = [];
+      for (let w = 0; w < gridDays.length; w += 7) {
+        const weekDays = gridDays.slice(w, w + 7);
+        const wStart = weekDays[0].iso;
+        const wEnd = weekDays[6].iso;
+
+        const weekEvents = spans.filter((ev) => ev.end >= wStart && ev.start <= wEnd);
+        const laneEnds = [];
+        const placedBars = [];
+
+        weekEvents.forEach((ev) => {
+          const segStart = ev.start < wStart ? wStart : ev.start;
+          const segEnd = ev.end > wEnd ? wEnd : ev.end;
+          const startIdx = weekDays.findIndex((d) => d.iso === segStart);
+          const endIdx = weekDays.findIndex((d) => d.iso === segEnd);
+          if (startIdx < 0 || endIdx < 0) return;
+
+          let lane = 0;
+          while (lane < laneEnds.length && laneEnds[lane] >= startIdx) {
+            lane++;
+          }
+          laneEnds[lane] = endIdx;
+
+          const barClasses = [
+            "conf-span-bar",
+            "conf-span-bar--" + ev.mod
+          ];
+          if (ev.start >= wStart) barClasses.push("is-start");
+          if (ev.end <= wEnd) barClasses.push("is-end");
+
+          placedBars.push(
+            '<button type="button" class="' + barClasses.join(" ") + '"' +
+              ' style="grid-column: ' + (startIdx + 1) + " / span " + (endIdx - startIdx + 1) + "; grid-row: " + (lane + 1) + ';"' +
+              ' data-bar-date="' + escapeHtml(segStart) + '"' +
+              ' title="' + escapeHtml(ev.label + " (" + ev.start + " ~ " + ev.end + ")") + '">' +
+              '<span class="conf-span-label">' + escapeHtml(ev.label) + "</span>" +
+            "</button>"
+          );
+        });
+
+        const weekLanes = Math.max(1, laneEnds.length);
+        const bgCellsHtml = weekDays.map((d, idx) => {
+          const cellClasses = ["conf-day-cell"];
+          if (d.isOutside) cellClasses.push("is-outside");
+          if (d.iso === todayIso) cellClasses.push("is-today");
+          if (d.iso === selectedIso) cellClasses.push("is-selected");
+          if (idx === 0) cellClasses.push("is-sun");
+          if (idx === 6) cellClasses.push("is-sat");
+
+          return (
+            '<button type="button" class="' + cellClasses.join(" ") + '" data-date="' + escapeHtml(d.iso) + '" aria-label="' + escapeHtml(d.iso) + '">' +
+              '<span class="conf-day-num">' + d.day + "</span>" +
+            "</button>"
+          );
+        }).join("");
+
+        weeksHtml.push(
+          '<div class="conf-week" style="--week-lanes: ' + weekLanes + ';">' +
+            '<div class="conf-week-bg">' + bgCellsHtml + "</div>" +
+            (placedBars.length ? '<div class="conf-week-events">' + placedBars.join("") + "</div>" : "") +
+          "</div>"
+        );
+      }
+
+      calGridEl.innerHTML = weeksHtml.join("");
+      updateNavButtons();
+      renderDetailPanel(spans);
+    }
+
+    function renderConferenceCards() {
+      const filtered = getFilteredConferences();
+      if (listCountEl) {
+        listCountEl.textContent = filtered.length + (filtered.length === 1 ? " conference" : " conferences");
+      }
+      if (filterStatusEl) {
+        filterStatusEl.textContent = "Showing " + filtered.length + " conferences";
+      }
+
+      if (!filtered.length) {
+        gridEl.innerHTML = '<div class="conf-empty-state">No upcoming conferences found for this field.</div>';
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((c) => {
+        const dday = computeDday(c.start, c.end);
+        const ddayCls = dday.urgent ? "conf-dday conf-dday--urgent" : "conf-dday";
+        const dateStr = c.start ? (c.start + " ~ " + (c.end || c.start)) : (c.date_text || "TBA");
+        const dlHtml = c.deadline_date
+          ? '<div class="conf-meta-row"><span>Key Date</span><strong>' + escapeHtml((c.deadline_label || "Deadline") + " (" + c.deadline_date + ")") + "</strong></div>"
+          : '<div class="conf-meta-row"><span>Submission</span><strong>Pending announcement</strong></div>';
+
+        return (
+          '<article class="conf-card">' +
+            '<div class="conf-top">' +
+              '<div class="conf-badges">' +
+                '<span class="' + fieldBadgeClass(c.field) + '">' + escapeHtml(c.field) + "</span>" +
+                '<span class="' + ddayCls + '">' + escapeHtml(dday.label) + "</span>" +
+              "</div>" +
+              '<a class="conf-link" href="' + escapeHtml(c.link) + '" target="_blank" rel="noopener noreferrer">Official Site &#x2197;</a>' +
+            "</div>" +
+            '<h3 class="conf-title">' + escapeHtml(c.title + " " + c.year) + "</h3>" +
+            '<p class="conf-fullname">' + escapeHtml(c.full_name) + "</p>" +
+            '<div class="conf-meta">' +
+              '<div class="conf-meta-row"><span>Dates</span><strong>' + escapeHtml(dateStr) + "</strong></div>" +
+              '<div class="conf-meta-row"><span>Location</span><strong>' + escapeHtml(c.location || "TBA") + "</strong></div>" +
+              dlHtml +
+            "</div>" +
+          "</article>"
+        );
+      }).join("");
+    }
+
+    function shiftMonth(delta) {
+      const d = new Date(viewYear, viewMonth + delta, 1);
+      if (isBeforeMinMonth(d.getFullYear(), d.getMonth())) return;
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+      selectedIso = (viewYear === minYear && viewMonth === minMonth) ? todayIso : "";
+      renderMonthCalendar();
+    }
+
+    filterWrap.querySelectorAll("[data-field]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterWrap.querySelectorAll("[data-field]").forEach((b) => {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        activeField = btn.getAttribute("data-field") || "all";
+        renderMonthCalendar();
+        renderConferenceCards();
+      });
+    });
+
+    if (prevBtn) prevBtn.addEventListener("click", () => shiftMonth(-1));
+    if (nextBtn) nextBtn.addEventListener("click", () => shiftMonth(1));
+    if (todayBtn) {
+      todayBtn.addEventListener("click", () => {
+        viewYear = minYear;
+        viewMonth = minMonth;
+        selectedIso = todayIso;
+        renderMonthCalendar();
+      });
+    }
+
+    calGridEl.addEventListener("click", (event) => {
+      const bar = event.target.closest(".conf-span-bar[data-bar-date]");
+      if (bar) {
+        const barDate = bar.getAttribute("data-bar-date");
+        if (barDate) {
+          selectedIso = barDate;
+          renderMonthCalendar();
+        }
+        return;
+      }
+
+      const cell = event.target.closest(".conf-day-cell[data-date]");
+      if (!cell) return;
+      const iso = cell.getAttribute("data-date");
+      if (!iso) return;
+      const p = parseIsoDate(iso);
+      if (p && (p.year !== viewYear || p.month !== viewMonth)) {
+        if (isBeforeMinMonth(p.year, p.month)) return;
+        viewYear = p.year;
+        viewMonth = p.month;
+      }
+      selectedIso = iso;
+      renderMonthCalendar();
+    });
+
+    const isLocalPreview =
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "localhost" ||
+      window.location.protocol === "file:";
+    const remoteDataUrl =
+      "https://raw.githubusercontent.com/wondooseo/wondooseo.github.io/conference-data/data/conferences.json";
+
+    const loadConferences = isLocalPreview
+      ? fetch("../data/conferences.json").then((resp) => {
+          if (!resp.ok) throw new Error("Failed to fetch conferences.json");
+          return resp.json();
+        })
+      : fetch(remoteDataUrl, { cache: "no-store" })
+          .then((resp) => {
+            if (!resp.ok) throw new Error("Failed to fetch remote conferences.json");
+            return resp.json();
+          })
+          .catch(() =>
+            fetch("../data/conferences.json").then((resp) => {
+              if (!resp.ok) throw new Error("Failed to fetch fallback conferences.json");
+              return resp.json();
+            })
+          );
+
+    loadConferences
+      .then((payload) => {
+        allConferences = Array.isArray(payload.conferences) ? payload.conferences : [];
+        if (updatedAtEl && payload.updated_at) {
+          updatedAtEl.textContent = "Source: " + (payload.source || "curated schedules") + " \u00b7 Updated " + payload.updated_at.slice(0, 10);
+        }
+        renderMonthCalendar();
+        renderConferenceCards();
+      })
+      .catch(() => {
+        gridEl.innerHTML = '<div class="conf-empty-state">Unable to load conference data right now.</div>';
+        if (calDetailEl) {
+          calDetailEl.innerHTML = '<p class="conf-cal-detail-empty">Unable to load conference calendar data.</p>';
+        }
+      });
+  }
   initImageSaveProtection();
   initImageLightbox();
   initScrollControls();
@@ -1137,4 +1631,5 @@
   initGameReviewDetailStars();
   initReviewLangToggle();
   initVisitorCounter();
+  initConferenceCalendar();
 })();
