@@ -1280,7 +1280,7 @@
     }
 
     function formatShortMonthButton(year, month) {
-      return year !== viewYear ? (MONTH_SHORT[month] + " " + year) : MONTH_SHORT[month];
+      return MONTH_SHORT[month] + " " + year;
     }
 
     function updateNavButtons() {
