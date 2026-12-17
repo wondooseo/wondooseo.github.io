@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T15:32:47Z",
+  "updated_at": "2026-12-18T00:00:00Z",
   "source": "Official exhibition portals (JSON-LD + Gemini API tracker)",
   "exhibitions": [
     {
@@ -8,6 +8,11 @@
       "year": 2027,
       "full_name": "Consumer Electronics Show",
       "category": "Exhibition",
+      "organizer": "Consumer Technology Association (CTA)",
+      "aliases": [
+        "CES",
+        "Consumer Electronics Show"
+      ],
       "start": "2027-01-06",
       "end": "2027-01-09",
       "date_text": "2027-01-06 ~ 2027-01-09",
@@ -20,6 +25,12 @@
       "year": 2027,
       "full_name": "World Health Expo Dubai (formerly Arab Health)",
       "category": "Exhibition",
+      "organizer": "Informa Markets",
+      "aliases": [
+        "WHX Dubai",
+        "World Health Expo Dubai",
+        "Arab Health"
+      ],
       "start": "2027-01-25",
       "end": "2027-01-28",
       "date_text": "2027-01-25 ~ 2027-01-28",
@@ -32,10 +43,15 @@
       "year": 2027,
       "full_name": "ViVE Digital Health Event",
       "category": "Exhibition",
+      "organizer": "HLTH & CHIME",
+      "aliases": [
+        "ViVE",
+        "ViVE Digital Health Event"
+      ],
       "start": "2027-03-14",
       "end": "2027-03-17",
       "date_text": "2027-03-14 ~ 2027-03-17",
-      "location": "Nashville, US",
+      "location": "Nashville, USA",
       "link": "https://www.viveevent.com/"
     },
     {
@@ -44,6 +60,11 @@
       "year": 2027,
       "full_name": "HIMSS Global Health Conference & Exhibition",
       "category": "Exhibition",
+      "organizer": "HIMSS",
+      "aliases": [
+        "HIMSS",
+        "HIMSS Global Health Conference & Exhibition"
+      ],
       "start": "2027-04-05",
       "end": "2027-04-08",
       "date_text": "2027-04-05 ~ 2027-04-08",
@@ -56,6 +77,12 @@
       "year": 2027,
       "full_name": "DMEA - Connecting Digital Health",
       "category": "Exhibition",
+      "organizer": "bvitg & Messe Berlin",
+      "aliases": [
+        "DMEA",
+        "DMEA - Connecting Digital Health",
+        "conhIT"
+      ],
       "start": "2027-04-13",
       "end": "2027-04-15",
       "date_text": "2027-04-13 ~ 2027-04-15",
@@ -68,6 +95,12 @@
       "year": 2027,
       "full_name": "HLTH USA Health Innovation Event",
       "category": "Exhibition",
+      "organizer": "HLTH",
+      "aliases": [
+        "HLTH USA",
+        "HLTH",
+        "HLTH USA Health Innovation Event"
+      ],
       "start": "2027-10-17",
       "end": "2027-10-20",
       "date_text": "2027-10-17 ~ 2027-10-20",
@@ -80,6 +113,11 @@
       "year": 2027,
       "full_name": "MEDICA World Forum for Medicine",
       "category": "Exhibition",
+      "organizer": "Messe Düsseldorf",
+      "aliases": [
+        "MEDICA",
+        "MEDICA World Forum for Medicine"
+      ],
       "start": "2027-11-15",
       "end": "2027-11-18",
       "date_text": "2027-11-15 ~ 2027-11-18",
