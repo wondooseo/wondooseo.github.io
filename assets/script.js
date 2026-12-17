@@ -1252,7 +1252,7 @@
           spans.push({
             id: conf.id + ":deadline",
             kind: "deadline",
-            mod: "deadline",
+            mod: fieldSlug(conf.field),
             start: subStart,
             end: conf.deadline_date,
             label: conf.title + " Submission (" + (conf.deadline_label || "Deadline") + ")",
@@ -1324,8 +1324,8 @@
         if (ev.kind === "deadline") {
           const isDeadlineDay = selectedIso === c.deadline_date;
           kindBadge = isDeadlineDay
-            ? '<span class="type-badge type-badge--domestic-conf">' + escapeHtml(c.deadline_label || "Deadline") + " (Due Today)</span>"
-            : '<span class="type-badge type-badge--domestic-conf">' + escapeHtml(c.title) + " Submission Available</span>";
+            ? '<span class="conf-dday">' + escapeHtml(c.deadline_label || "Deadline") + " (Due Today)</span>"
+            : '<span class="conf-dday">' + escapeHtml(c.title) + " Submission Available</span>";
           scheduleMeta =
             escapeHtml((c.deadline_label || "Submission") + " window: " + ev.start + " ~ " + c.deadline_date) +
             " \u00b7 Conference: " + escapeHtml(c.date_text || (c.start + " ~ " + c.end)) +

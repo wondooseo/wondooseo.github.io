@@ -4012,9 +4012,6 @@ a.gr-row-title:hover {
   background-color: var(--tag-patent-text);
 }
 
-.conf-legend-dot--deadline {
-  background-color: var(--tag-domestic-conf-text);
-}
 
 .conf-cal-sheet {
   border: 1px solid var(--border-subtle);
@@ -4227,11 +4224,6 @@ a.gr-row-title:hover {
   border-color: var(--tag-patent-border);
 }
 
-.conf-span-bar--deadline {
-  background-color: var(--tag-domestic-conf-bg);
-  color: var(--tag-domestic-conf-text);
-  border-color: var(--tag-domestic-conf-border);
-}
 
 .conf-cal-detail {
   padding-top: 0.85rem;
