@@ -214,14 +214,6 @@
           <div class="eyebrow">Calendar</div>
           <h1 class="page-title">Conference Calendar</h1>
           <p class="page-subtitle">Upcoming AI, CV, signal processing, and healthcare conferences</p>
-          <div id="conf-filters" class="subnav-pills" role="group" aria-label="Conference field filters">
-            <button class="filter-tab" type="button" data-field="all" aria-pressed="true">All</button>
-            <button class="filter-tab" type="button" data-field="AI·ML" aria-pressed="false">AI·ML</button>
-            <button class="filter-tab" type="button" data-field="CV" aria-pressed="false">CV</button>
-            <button class="filter-tab" type="button" data-field="Signal" aria-pressed="false">Signal</button>
-            <button class="filter-tab" type="button" data-field="Healthcare" aria-pressed="false">Healthcare</button>
-          </div>
-          <span id="conf-filter-status" class="sr-only" aria-live="polite">Loading conferences</span>
         </section>
 
         <section class="card conf-calendar-card" id="conf-calendar-section" aria-label="Monthly conference schedule">
@@ -263,12 +255,17 @@
           </div>
         </section>
 
-        <section class="card conf-list-section" id="conf-list-section" aria-label="Conference directory">
+        <section class="card conf-list-section" id="conf-list-section" aria-label="Upcoming events directory">
           <div class="section-card-head">
-            <h2 class="section-heading">Upcoming Conferences</h2>
+            <h2 class="section-heading">Upcoming Events</h2>
             <span id="conf-updated-at" class="conf-updated-note"></span>
           </div>
-          <div id="conf-grid" class="conf-grid"></div>
+          <div id="conf-list-tabs" class="subnav-pills conf-list-tabs" role="tablist" aria-label="Event categories">
+            <button id="tab-academic" class="filter-tab" type="button" role="tab" aria-selected="true" aria-controls="conf-grid" data-cal-tab="conferences" tabindex="0">Academic Conferences</button>
+            <button id="tab-exhibitions" class="filter-tab" type="button" role="tab" aria-selected="false" aria-controls="expo-grid" data-cal-tab="exhibitions" tabindex="-1">Exhibitions</button>
+          </div>
+          <div id="conf-grid" class="conf-grid" role="tabpanel" aria-labelledby="tab-academic"></div>
+          <div id="expo-grid" class="conf-grid" role="tabpanel" aria-labelledby="tab-exhibitions" hidden></div>
         </section>
       </main>
     </div>

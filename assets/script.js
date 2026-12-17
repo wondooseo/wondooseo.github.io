@@ -1132,14 +1132,14 @@
 
   function initConferenceCalendar() {
     const gridEl = document.getElementById("conf-grid");
+    const expoGridEl = document.getElementById("expo-grid");
     const calGridEl = document.getElementById("conf-cal-grid");
-    const filterWrap = document.getElementById("conf-filters");
-    if (!gridEl || !calGridEl || !filterWrap) return;
+    if (!gridEl || !calGridEl) return;
 
     const calTitleEl = document.getElementById("conf-cal-title");
     const calDetailEl = document.getElementById("conf-cal-detail");
     const updatedAtEl = document.getElementById("conf-updated-at");
-    const filterStatusEl = document.getElementById("conf-filter-status");
+    const tabsWrap = document.getElementById("conf-list-tabs");
     const prevBtn = document.getElementById("conf-cal-prev");
     const nextBtn = document.getElementById("conf-cal-next");
     const todayBtn = document.getElementById("conf-cal-today");
@@ -1155,7 +1155,9 @@
 
     let allConferences = [];
     let allExhibitions = [];
-    let activeField = "all";
+    let confUpdatedStr = "";
+    let expoUpdatedStr = "";
+    let activeTab = "conferences";
     const now = new Date();
     const minYear = now.getFullYear();
     const minMonth = now.getMonth();
@@ -1240,13 +1242,9 @@
       return { label: "Ended", urgent: false };
     }
 
-    function getFilteredConferences() {
-      return allConferences.filter((c) => activeField === "all" || c.field === activeField);
-    }
-
-    function buildSpanningEvents(filtered) {
+    function buildSpanningEvents() {
       const spans = [];
-      filtered.forEach((conf) => {
+      allConferences.forEach((conf) => {
         if (conf.deadline_date) {
           const subStart = conf.submission_start || addDaysIso(conf.deadline_date, -9);
           spans.push({
@@ -1272,22 +1270,20 @@
           });
         }
       });
-      if (activeField === "all") {
-        allExhibitions.forEach((expo) => {
-          if (expo.start) {
-            const expoEnd = expo.end || expo.start;
-            spans.push({
-              id: expo.id + ":expo",
-              kind: "exhibition",
-              mod: "exhibition",
-              start: expo.start,
-              end: expoEnd,
-              label: expo.title + " " + expo.year,
-              conf: expo
-            });
-          }
-        });
-      }
+      allExhibitions.forEach((expo) => {
+        if (expo.start) {
+          const expoEnd = expo.end || expo.start;
+          spans.push({
+            id: expo.id + ":expo",
+            kind: "exhibition",
+            mod: "exhibition",
+            start: expo.start,
+            end: expoEnd,
+            label: expo.title + " " + expo.year,
+            conf: expo
+          });
+        }
+      });
       spans.sort((a, b) => {
         if (a.start !== b.start) return a.start < b.start ? -1 : 1;
         return a.end > b.end ? -1 : 1;
@@ -1379,8 +1375,7 @@
     }
 
     function renderMonthCalendar() {
-      const filtered = getFilteredConferences();
-      const spans = buildSpanningEvents(filtered);
+      const spans = buildSpanningEvents();
 
       const firstDow = new Date(viewYear, viewMonth, 1).getDay();
       const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -1500,17 +1495,12 @@
     }
 
     function renderConferenceCards() {
-      const filtered = getFilteredConferences();
-      if (filterStatusEl) {
-        filterStatusEl.textContent = "Showing " + filtered.length + " conferences";
-      }
-
-      if (!filtered.length) {
-        gridEl.innerHTML = '<div class="conf-empty-state">No upcoming conferences found for this field.</div>';
+      if (!allConferences.length) {
+        gridEl.innerHTML = '<div class="conf-empty-state">No upcoming conferences available.</div>';
         return;
       }
 
-      gridEl.innerHTML = filtered.map((c) => {
+      gridEl.innerHTML = allConferences.map((c) => {
         const dday = computeDday(c.start, c.end);
         const ddayCls = dday.urgent ? "conf-dday conf-dday--urgent" : "conf-dday";
         const dateStr = c.start ? (c.start + " ~ " + (c.end || c.start)) : (c.date_text || "TBA");
@@ -1539,6 +1529,62 @@
       }).join("");
     }
 
+    function renderExhibitionCards() {
+      if (!expoGridEl) return;
+      if (!allExhibitions.length) {
+        expoGridEl.innerHTML = '<div class="conf-empty-state">No upcoming exhibitions available.</div>';
+        return;
+      }
+
+      expoGridEl.innerHTML = allExhibitions.map((ex) => {
+        const dday = computeDday(ex.start, ex.end);
+        const ddayCls = dday.urgent ? "conf-dday conf-dday--urgent" : "conf-dday";
+        const dateStr = ex.start ? (ex.start + " ~ " + (ex.end || ex.start)) : (ex.date_text || "TBA");
+        const organizerRow = ex.organizer
+          ? '<div class="conf-meta-row"><span>Organizer</span><strong>' + escapeHtml(ex.organizer) + "</strong></div>"
+          : "";
+
+        return (
+          '<article class="conf-card">' +
+            '<div class="conf-top">' +
+              '<div class="conf-badges">' +
+                '<span class="' + fieldBadgeClass("Exhibition") + '">Exhibition</span>' +
+                '<span class="' + ddayCls + '">' + escapeHtml(dday.label) + "</span>" +
+              "</div>" +
+              '<a class="conf-link" href="' + escapeHtml(ex.link) + '" target="_blank" rel="noopener noreferrer">Official Site &#x2197;</a>' +
+            "</div>" +
+            '<h3 class="conf-title">' + escapeHtml(ex.title + " " + ex.year) + "</h3>" +
+            '<p class="conf-fullname">' + escapeHtml(ex.full_name) + "</p>" +
+            '<div class="conf-meta">' +
+              '<div class="conf-meta-row"><span>Dates</span><strong>' + escapeHtml(dateStr) + "</strong></div>" +
+              '<div class="conf-meta-row"><span>Location</span><strong>' + escapeHtml(ex.location || "TBA") + "</strong></div>" +
+              organizerRow +
+            "</div>" +
+          "</article>"
+        );
+      }).join("");
+    }
+
+    function updateUpdatedTimestamp() {
+      if (!updatedAtEl) return;
+      const dateStr = activeTab === "exhibitions" ? (expoUpdatedStr || confUpdatedStr) : confUpdatedStr;
+      updatedAtEl.textContent = dateStr ? ("Updated " + dateStr) : "";
+    }
+
+    function setActiveListTab(nextTab) {
+      activeTab = nextTab === "exhibitions" ? "exhibitions" : "conferences";
+      if (tabsWrap) {
+        tabsWrap.querySelectorAll("[data-cal-tab]").forEach((btn) => {
+          const isSelected = btn.getAttribute("data-cal-tab") === activeTab;
+          btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+          btn.setAttribute("tabindex", isSelected ? "0" : "-1");
+        });
+      }
+      gridEl.hidden = activeTab !== "conferences";
+      if (expoGridEl) expoGridEl.hidden = activeTab !== "exhibitions";
+      updateUpdatedTimestamp();
+    }
+
     function shiftMonth(delta) {
       const d = new Date(viewYear, viewMonth + delta, 1);
       if (isBeforeMinMonth(d.getFullYear(), d.getMonth())) return;
@@ -1548,16 +1594,24 @@
       renderMonthCalendar();
     }
 
-    filterWrap.querySelectorAll("[data-field]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        filterWrap.querySelectorAll("[data-field]").forEach((b) => {
-          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    if (tabsWrap) {
+      const tabButtons = Array.from(tabsWrap.querySelectorAll("[data-cal-tab]"));
+      tabButtons.forEach((btn, idx) => {
+        btn.addEventListener("click", () => {
+          setActiveListTab(btn.getAttribute("data-cal-tab"));
         });
-        activeField = btn.getAttribute("data-field") || "all";
-        renderMonthCalendar();
-        renderConferenceCards();
+        btn.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const nextIdx = event.key === "ArrowRight"
+            ? (idx + 1) % tabButtons.length
+            : (idx - 1 + tabButtons.length) % tabButtons.length;
+          const nextBtn = tabButtons[nextIdx];
+          setActiveListTab(nextBtn.getAttribute("data-cal-tab"));
+          nextBtn.focus();
+        });
       });
-    });
+    }
 
     if (prevBtn) prevBtn.addEventListener("click", () => shiftMonth(-1));
     if (nextBtn) nextBtn.addEventListener("click", () => shiftMonth(1));
@@ -1627,11 +1681,12 @@
       .then(([confPayload, expoPayload]) => {
         allConferences = Array.isArray(confPayload.conferences) ? confPayload.conferences : [];
         allExhibitions = Array.isArray(expoPayload.exhibitions) ? expoPayload.exhibitions : [];
-        if (updatedAtEl && confPayload.updated_at) {
-          updatedAtEl.textContent = "Updated " + confPayload.updated_at.slice(0, 10);
-        }
+        confUpdatedStr = confPayload.updated_at ? confPayload.updated_at.slice(0, 10) : "";
+        expoUpdatedStr = expoPayload.updated_at ? expoPayload.updated_at.slice(0, 10) : "";
         renderMonthCalendar();
         renderConferenceCards();
+        renderExhibitionCards();
+        updateUpdatedTimestamp();
       })
       .catch(() => {
         gridEl.innerHTML = '<div class="conf-empty-state">Unable to load conference data right now.</div>';
