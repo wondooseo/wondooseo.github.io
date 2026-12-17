@@ -57,7 +57,7 @@ jobs:
           print(f"Calendar or exhibition data changed: {changed}")
           PY
 
-      - name: Open or update PR against conference-data
+      - name: Open and merge PR against conference-data
         if: steps.diff.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,13 +72,16 @@ jobs:
           git commit -m "[Update] Refresh conference and exhibition data"
           git push --force origin bot/update-conferences
 
-          open_count="$(gh pr list --base conference-data --head bot/update-conferences --state open --json number --jq length)"
-          if [ "$open_count" -eq 0 ]; then
-            gh pr create \
+          pr_ref="$(gh pr list --base conference-data --head bot/update-conferences --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr_ref" ]; then
+            pr_ref="$(gh pr create \
               --base conference-data \
               --head bot/update-conferences \
               --title "[Update] Refresh conference and exhibition data" \
-              --body "Automated daily check detected updates in upcoming conferences or major tech/health exhibitions. Merging this PR updates the live \`/calendar/\` page immediately without modifying \`develop\` or \`main\`."
+              --body "Automated daily check detected updates in upcoming conferences or major tech/health exhibitions. Auto-merged into \`conference-data\` to update the live \`/calendar/\` page immediately.")"
           else
-            echo "Existing PR against conference-data updated with latest commit."
+            echo "Existing PR #$pr_ref against conference-data updated with latest commit."
           fi
+
+          git checkout -
+          gh pr merge "$pr_ref" --merge --delete-branch
