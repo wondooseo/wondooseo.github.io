@@ -1137,9 +1137,7 @@
     if (!gridEl || !calGridEl || !filterWrap) return;
 
     const calTitleEl = document.getElementById("conf-cal-title");
-    const calSummaryEl = document.getElementById("conf-cal-summary");
     const calDetailEl = document.getElementById("conf-cal-detail");
-    const listCountEl = document.getElementById("conf-list-count");
     const updatedAtEl = document.getElementById("conf-updated-at");
     const filterStatusEl = document.getElementById("conf-filter-status");
     const prevBtn = document.getElementById("conf-cal-prev");
@@ -1156,6 +1154,7 @@
     ];
 
     let allConferences = [];
+    let allExhibitions = [];
     let activeField = "all";
     const now = new Date();
     const minYear = now.getFullYear();
@@ -1211,9 +1210,10 @@
     }
 
     function fieldBadgeClass(field) {
-      if (field === "CV") return "type-badge type-badge--domestic";
-      if (field === "Signal") return "type-badge type-badge--journal";
-      if (field === "Healthcare") return "type-badge type-badge--patent";
+      if (field === "Exhibition") return "type-badge type-badge--exhibition";
+      if (field === "CV") return "type-badge type-badge--patent";
+      if (field === "Signal") return "type-badge type-badge--signal";
+      if (field === "Healthcare") return "type-badge type-badge--journal";
       return "type-badge type-badge--conference";
     }
 
@@ -1272,6 +1272,22 @@
           });
         }
       });
+      if (activeField === "all") {
+        allExhibitions.forEach((expo) => {
+          if (expo.start) {
+            const expoEnd = expo.end || expo.start;
+            spans.push({
+              id: expo.id + ":expo",
+              kind: "exhibition",
+              mod: "exhibition",
+              start: expo.start,
+              end: expoEnd,
+              label: expo.title + " " + expo.year,
+              conf: expo
+            });
+          }
+        });
+      }
       spans.sort((a, b) => {
         if (a.start !== b.start) return a.start < b.start ? -1 : 1;
         return a.end > b.end ? -1 : 1;
@@ -1330,11 +1346,15 @@
             escapeHtml((c.deadline_label || "Submission") + " window: " + ev.start + " ~ " + c.deadline_date) +
             " \u00b7 Conference: " + escapeHtml(c.date_text || (c.start + " ~ " + c.end)) +
             " (" + escapeHtml(c.location || "TBA") + ")";
+        } else if (ev.kind === "exhibition") {
+          kindBadge = '<span class="conf-dday">Exhibition Dates</span>';
+          scheduleMeta = escapeHtml(c.date_text || (c.start + " ~ " + c.end)) + " \u00b7 " + escapeHtml(c.location || "TBA");
         } else {
           kindBadge = '<span class="conf-dday">Conference Dates</span>';
           scheduleMeta = escapeHtml(c.date_text || (c.start + " ~ " + c.end)) + " \u00b7 " + escapeHtml(c.location || "TBA");
         }
 
+        const badgeText = ev.kind === "exhibition" ? "Exhibition" : (c.field || "Conference");
         const linkHtml = c.link
           ? '<div class="pub-links"><a class="pub-link-btn" href="' + escapeHtml(c.link) + '" target="_blank" rel="noopener noreferrer">Official Site &#x2197;</a></div>'
           : "";
@@ -1343,7 +1363,7 @@
           '<div class="conf-detail-item">' +
             '<div class="conf-detail-main">' +
               '<div class="conf-detail-badges">' +
-                '<span class="' + fieldBadgeClass(c.field) + '">' + escapeHtml(c.field) + "</span>" +
+                '<span class="' + fieldBadgeClass(badgeText) + '">' + escapeHtml(badgeText) + "</span>" +
                 kindBadge +
               "</div>" +
               '<div class="conf-detail-title">' + escapeHtml(c.title + " " + c.year) + "</div>" +
@@ -1409,11 +1429,6 @@
 
       if (calTitleEl) {
         calTitleEl.textContent = MONTH_NAMES[viewMonth] + " " + viewYear;
-      }
-      if (calSummaryEl) {
-        calSummaryEl.textContent = activeSpansInMonth.length
-          ? activeSpansInMonth.length + (activeSpansInMonth.length === 1 ? " scheduled item" : " scheduled items")
-          : "No scheduled events this month";
       }
 
       const weeksHtml = [];
@@ -1486,9 +1501,6 @@
 
     function renderConferenceCards() {
       const filtered = getFilteredConferences();
-      if (listCountEl) {
-        listCountEl.textContent = filtered.length + (filtered.length === 1 ? " conference" : " conferences");
-      }
       if (filterStatusEl) {
         filterStatusEl.textContent = "Showing " + filtered.length + " conferences";
       }
@@ -1577,31 +1589,46 @@
       window.location.hostname === "127.0.0.1" ||
       window.location.hostname === "localhost" ||
       window.location.protocol === "file:";
-    const remoteDataUrl =
-      "https://raw.githubusercontent.com/wondooseo/wondooseo.github.io/conference-data/data/conferences.json";
+    const remoteBaseUrl =
+      "https://raw.githubusercontent.com/wondooseo/wondooseo.github.io/conference-data/data/";
 
-    const loadConferences = isLocalPreview
-      ? fetch("../data/conferences.json").then((resp) => {
-          if (!resp.ok) throw new Error("Failed to fetch conferences.json");
+    function fetchCalendarDataset(filename, required) {
+      if (isLocalPreview) {
+        return fetch("../data/" + filename).then((resp) => {
+          if (!resp.ok) {
+            if (!required) return {};
+            throw new Error("Failed to fetch " + filename);
+          }
+          return resp.json();
+        });
+      }
+      return fetch(remoteBaseUrl + filename, { cache: "no-store" })
+        .then((resp) => {
+          if (!resp.ok) throw new Error("Failed to fetch remote " + filename);
           return resp.json();
         })
-      : fetch(remoteDataUrl, { cache: "no-store" })
-          .then((resp) => {
-            if (!resp.ok) throw new Error("Failed to fetch remote conferences.json");
-            return resp.json();
-          })
-          .catch(() =>
-            fetch("../data/conferences.json").then((resp) => {
-              if (!resp.ok) throw new Error("Failed to fetch fallback conferences.json");
+        .catch(() =>
+          fetch("../data/" + filename)
+            .then((resp) => {
+              if (!resp.ok) throw new Error("Failed to fetch fallback " + filename);
               return resp.json();
             })
-          );
+            .catch((err) => {
+              if (!required) return {};
+              throw err;
+            })
+        );
+    }
 
-    loadConferences
-      .then((payload) => {
-        allConferences = Array.isArray(payload.conferences) ? payload.conferences : [];
-        if (updatedAtEl && payload.updated_at) {
-          updatedAtEl.textContent = "Source: " + (payload.source || "curated schedules") + " \u00b7 Updated " + payload.updated_at.slice(0, 10);
+    Promise.all([
+      fetchCalendarDataset("conferences.json", true),
+      fetchCalendarDataset("exhibitions.json", false)
+    ])
+      .then(([confPayload, expoPayload]) => {
+        allConferences = Array.isArray(confPayload.conferences) ? confPayload.conferences : [];
+        allExhibitions = Array.isArray(expoPayload.exhibitions) ? expoPayload.exhibitions : [];
+        if (updatedAtEl && confPayload.updated_at) {
+          updatedAtEl.textContent = "Updated " + confPayload.updated_at.slice(0, 10);
         }
         renderMonthCalendar();
         renderConferenceCards();

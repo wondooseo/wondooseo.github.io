@@ -3916,21 +3916,53 @@ a.gr-row-title:hover {
 .conf-list-section {
   --cal-sun: #dc2626;
   --cal-sat: #2563eb;
+  --cal-signal-bg: #ecfeff;
+  --cal-signal-text: #0e7490;
+  --cal-signal-border: #a5f3fc;
+  --cal-expo-bg: #fff1f2;
+  --cal-expo-text: #be123c;
+  --cal-expo-border: #fecdd3;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
 }
 
-:root[data-theme="dark"] .conf-calendar-card {
+:root[data-theme="dark"] .conf-calendar-card,
+:root[data-theme="dark"] .conf-list-section {
   --cal-sun: #f87171;
   --cal-sat: #60a5fa;
+  --cal-signal-bg: rgba(6, 182, 212, 0.16);
+  --cal-signal-text: #67e8f9;
+  --cal-signal-border: rgba(34, 211, 238, 0.36);
+  --cal-expo-bg: rgba(244, 63, 94, 0.16);
+  --cal-expo-text: #fda4af;
+  --cal-expo-border: rgba(251, 113, 133, 0.36);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .conf-calendar-card {
+  :root:not([data-theme="light"]) .conf-calendar-card,
+  :root:not([data-theme="light"]) .conf-list-section {
     --cal-sun: #f87171;
     --cal-sat: #60a5fa;
+    --cal-signal-bg: rgba(6, 182, 212, 0.16);
+    --cal-signal-text: #67e8f9;
+    --cal-signal-border: rgba(34, 211, 238, 0.36);
+    --cal-expo-bg: rgba(244, 63, 94, 0.16);
+    --cal-expo-text: #fda4af;
+    --cal-expo-border: rgba(251, 113, 133, 0.36);
   }
+}
+
+.type-badge--signal {
+  background-color: var(--cal-signal-bg);
+  color: var(--cal-signal-text);
+  border-color: var(--cal-signal-border);
+}
+
+.type-badge--exhibition {
+  background-color: var(--cal-expo-bg);
+  color: var(--cal-expo-text);
+  border-color: var(--cal-expo-border);
 }
 
 .conf-cal-head {
@@ -3941,17 +3973,6 @@ a.gr-row-title:hover {
   gap: 0.75rem;
 }
 
-.conf-cal-title-wrap {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-.conf-cal-summary {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
 
 .conf-cal-controls {
   display: inline-flex;
@@ -4020,15 +4041,19 @@ a.gr-row-title:hover {
 }
 
 .conf-legend-dot--cv {
-  background-color: var(--tag-domestic-text);
+  background-color: var(--tag-patent-text);
 }
 
 .conf-legend-dot--signal {
-  background-color: var(--tag-journal-text);
+  background-color: var(--cal-signal-text);
 }
 
 .conf-legend-dot--healthcare {
-  background-color: var(--tag-patent-text);
+  background-color: var(--tag-journal-text);
+}
+
+.conf-legend-dot--exhibition {
+  background-color: var(--cal-expo-text);
 }
 
 
@@ -4220,21 +4245,27 @@ a.gr-row-title:hover {
 }
 
 .conf-span-bar--cv {
-  background-color: var(--tag-domestic-bg);
-  color: var(--tag-domestic-text);
-  border-color: var(--tag-domestic-border);
+  background-color: var(--tag-patent-bg);
+  color: var(--tag-patent-text);
+  border-color: var(--tag-patent-border);
 }
 
 .conf-span-bar--signal {
+  background-color: var(--cal-signal-bg);
+  color: var(--cal-signal-text);
+  border-color: var(--cal-signal-border);
+}
+
+.conf-span-bar--healthcare {
   background-color: var(--tag-journal-bg);
   color: var(--tag-journal-text);
   border-color: var(--tag-journal-border);
 }
 
-.conf-span-bar--healthcare {
-  background-color: var(--tag-patent-bg);
-  color: var(--tag-patent-text);
-  border-color: var(--tag-patent-border);
+.conf-span-bar--exhibition {
+  background-color: var(--cal-expo-bg);
+  color: var(--cal-expo-text);
+  border-color: var(--cal-expo-border);
 }
 
 
@@ -4300,19 +4331,8 @@ a.gr-row-title:hover {
   color: var(--text-muted);
 }
 
-.conf-list-head {
-  align-items: flex-end;
-}
-
 .conf-updated-note {
-  margin-top: 0.2rem;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.conf-list-count {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.84rem;
   color: var(--text-muted);
   white-space: nowrap;
 }
