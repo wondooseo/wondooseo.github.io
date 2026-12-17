@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T11:23:23Z",
+  "updated_at": "2026-12-18T00:00:00Z",
   "source": "huggingface/ai-deadlines + official schedules",
   "conferences": [
     {
@@ -76,7 +76,7 @@
       "id": "chil27",
       "title": "CHIL",
       "year": 2027,
-      "full_name": "AHLI Conference on Health, Inference, and Learning",
+      "full_name": "Conference on Health, Inference, and Learning",
       "field": "Healthcare",
       "start": "2027-06-28",
       "end": "2027-06-30",
@@ -143,6 +143,20 @@
       "link": "https://www.isca-speech.org/"
     },
     {
+      "id": "medinfo27",
+      "title": "MEDINFO",
+      "year": 2027,
+      "full_name": "World Congress on Medical and Health Informatics",
+      "field": "Healthcare",
+      "start": "2027-08-29",
+      "end": "2027-09-02",
+      "date_text": "2027-08-29 ~ 2027-09-02",
+      "location": "Dubai, UAE",
+      "deadline_date": "",
+      "deadline_label": "",
+      "link": "https://medinfo-2027.org/"
+    },
+    {
       "id": "cinc27",
       "title": "CinC",
       "year": 2027,
@@ -185,20 +199,6 @@
       "link": "https://iccv.thecvf.com/"
     },
     {
-      "id": "neurips27",
-      "title": "NeurIPS",
-      "year": 2027,
-      "full_name": "Conference on Neural Information Processing Systems",
-      "field": "AI·ML",
-      "start": "",
-      "end": "",
-      "date_text": "Dec 2027 (TBA)",
-      "location": "Europe (TBA)",
-      "deadline_date": "",
-      "deadline_label": "",
-      "link": "https://neurips.cc/"
-    },
-    {
       "id": "bhi27",
       "title": "IEEE BHI",
       "year": 2027,
@@ -211,6 +211,34 @@
       "deadline_date": "",
       "deadline_label": "",
       "link": "https://www.embs.org/"
+    },
+    {
+      "id": "ml4h27",
+      "title": "ML4H",
+      "year": 2027,
+      "full_name": "Machine Learning for Health Symposium",
+      "field": "Healthcare",
+      "start": "",
+      "end": "",
+      "date_text": "Dec 2027 (TBA)",
+      "location": "TBA",
+      "deadline_date": "",
+      "deadline_label": "",
+      "link": "https://ml4h.ahli.cc/"
+    },
+    {
+      "id": "neurips27",
+      "title": "NeurIPS",
+      "year": 2027,
+      "full_name": "Conference on Neural Information Processing Systems",
+      "field": "AI·ML",
+      "start": "",
+      "end": "",
+      "date_text": "Dec 2027 (TBA)",
+      "location": "Europe (TBA)",
+      "deadline_date": "",
+      "deadline_label": "",
+      "link": "https://neurips.cc/"
     },
     {
       "id": "eccv28",
