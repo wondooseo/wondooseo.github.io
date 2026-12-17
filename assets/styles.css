@@ -3914,9 +3914,23 @@ a.gr-row-title:hover {
 
 .conf-calendar-card,
 .conf-list-section {
+  --cal-sun: #dc2626;
+  --cal-sat: #2563eb;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+}
+
+:root[data-theme="dark"] .conf-calendar-card {
+  --cal-sun: #f87171;
+  --cal-sat: #60a5fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .conf-calendar-card {
+    --cal-sun: #f87171;
+    --cal-sat: #60a5fa;
+  }
 }
 
 .conf-cal-head {
@@ -3950,6 +3964,13 @@ a.gr-row-title:hover {
   min-height: 32px;
   padding: 0.32rem 0.68rem;
   font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.conf-cal-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .conf-cal-legend {
@@ -3995,67 +4016,105 @@ a.gr-row-title:hover {
   background-color: var(--tag-domestic-conf-text);
 }
 
+.conf-cal-sheet {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--bg-surface);
+}
+
 .conf-cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.35rem;
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-.conf-cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.35rem;
+.conf-cal-weekdays > span {
+  padding: 0.5rem 0.25rem;
+  border-right: 1px solid var(--border-subtle);
 }
 
-.conf-day {
+.conf-cal-weekdays > span:last-child {
+  border-right: 0;
+}
+
+.conf-cal-weekdays > .conf-wk--sun {
+  color: var(--cal-sun);
+}
+
+.conf-cal-weekdays > .conf-wk--sat {
+  color: var(--cal-sat);
+}
+
+.conf-cal-weeks {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.28rem;
-  min-height: 84px;
-  padding: 0.42rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.conf-day:hover {
-  border-color: var(--border-strong);
+.conf-week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.conf-week:last-child {
+  border-bottom: 0;
+}
+
+.conf-week-bg {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.conf-day-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: calc(36px + var(--week-lanes, 1) * 24px + 10px);
+  padding: 0.35rem 0.42rem;
+  border: 0;
+  border-right: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.conf-day-cell:last-child {
+  border-right: 0;
+}
+
+.conf-day-cell:hover {
   background-color: var(--bg-subtle);
 }
 
-.conf-day.is-outside {
+.conf-day-cell.is-outside {
   background-color: var(--bg-page);
-  color: var(--text-muted);
-  opacity: 0.56;
+  opacity: 0.45;
 }
 
-.conf-day.is-today {
-  border-color: var(--accent-border);
-}
-
-.conf-day.is-selected {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+.conf-day-cell.is-selected {
   background-color: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
-.conf-day-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
+.conf-day-cell.is-today:not(.is-selected) {
+  background-color: var(--bg-subtle);
 }
 
 .conf-day-num {
@@ -4071,66 +4130,107 @@ a.gr-row-title:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.conf-day.is-today .conf-day-num {
+.conf-day-cell.is-sun .conf-day-num {
+  color: var(--cal-sun);
+}
+
+.conf-day-cell.is-sat .conf-day-num {
+  color: var(--cal-sat);
+}
+
+.conf-day-cell.is-today .conf-day-num {
   background-color: var(--accent);
   color: var(--on-accent);
 }
 
-.conf-day-chips {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
+.conf-week-events {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 21px;
+  row-gap: 3px;
+  padding: 31px 0 6px;
+  pointer-events: none;
+  align-content: start;
+  z-index: 2;
 }
 
-.conf-cal-chip {
-  display: block;
-  padding: 0.1rem 0.32rem;
-  border-radius: 4px;
-  font-size: 0.7rem;
+.conf-span-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 21px;
+  padding: 0 0.42rem;
+  border: 1px solid transparent;
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 0.71rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: filter 0.12s ease;
+}
+
+.conf-span-bar:hover {
+  filter: brightness(0.95);
+}
+
+.conf-span-bar.is-start {
+  border-left-width: 1px;
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+  margin-left: 3px;
+}
+
+.conf-span-bar.is-end {
+  border-right-width: 1px;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+  margin-right: 3px;
+}
+
+.conf-span-label {
+  display: block;
+  width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border: 1px solid transparent;
 }
 
-.conf-cal-chip--aiml {
+.conf-span-bar--aiml {
   background-color: var(--tag-conf-bg);
   color: var(--tag-conf-text);
   border-color: var(--tag-conf-border);
 }
 
-.conf-cal-chip--cv {
+.conf-span-bar--cv {
   background-color: var(--tag-domestic-bg);
   color: var(--tag-domestic-text);
   border-color: var(--tag-domestic-border);
 }
 
-.conf-cal-chip--signal {
+.conf-span-bar--signal {
   background-color: var(--tag-journal-bg);
   color: var(--tag-journal-text);
   border-color: var(--tag-journal-border);
 }
 
-.conf-cal-chip--healthcare {
+.conf-span-bar--healthcare {
   background-color: var(--tag-patent-bg);
   color: var(--tag-patent-text);
   border-color: var(--tag-patent-border);
 }
 
-.conf-cal-chip--deadline {
+.conf-span-bar--deadline {
   background-color: var(--tag-domestic-conf-bg);
   color: var(--tag-domestic-conf-text);
   border-color: var(--tag-domestic-conf-border);
-}
-
-.conf-day-dots {
-  display: none;
-  flex-wrap: wrap;
-  gap: 3px;
-  margin-top: auto;
 }
 
 .conf-cal-detail {
@@ -4139,16 +4239,6 @@ a.gr-row-title:hover {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-}
-
-.conf-cal-detail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text-secondary);
 }
 
 .conf-cal-detail-empty {
@@ -4327,26 +4417,6 @@ a.gr-row-title:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.conf-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.75rem;
-  padding-top: 0.68rem;
-  border-top: 1px dashed var(--border-subtle);
-}
-
-.conf-action-btn {
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.conf-tba-note {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
 .conf-empty-state {
   grid-column: 1 / -1;
   padding: 1.5rem 1rem;
@@ -4365,22 +4435,32 @@ a.gr-row-title:hover {
 }
 
 @media (max-width: 640px) {
-  .conf-cal-weekdays,
-  .conf-cal-grid {
-    gap: 0.22rem;
+  .conf-cal-weekdays > span {
+    font-size: 0.68rem;
+    padding: 0.42rem 0.1rem;
   }
 
-  .conf-day {
-    min-height: 54px;
-    padding: 0.28rem;
+  .conf-day-cell {
+    min-height: calc(30px + var(--week-lanes, 1) * 19px + 6px);
+    padding: 0.24rem 0.2rem;
   }
 
-  .conf-day-chips {
-    display: none;
+  .conf-day-num {
+    min-width: 18px;
+    height: 18px;
+    font-size: 0.72rem;
   }
 
-  .conf-day-dots {
-    display: flex;
+  .conf-week-events {
+    grid-auto-rows: 17px;
+    row-gap: 2px;
+    padding: 25px 0 4px;
+  }
+
+  .conf-span-bar {
+    height: 17px;
+    padding: 0 0.2rem;
+    font-size: 0.62rem;
   }
 
   .conf-meta-row {
