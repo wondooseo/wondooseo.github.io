@@ -1,0 +1,71 @@
+name: Daily Conference Calendar Sync
+
+on:
+  schedule:
+    # Daily at 00:00 UTC (09:00 KST)
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-conferences:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest conference schedules
+        run: |
+          python scripts/update_conferences.py
+          cp data/conferences.json /tmp/new_conferences.json
+          git checkout -- data/conferences.json
+
+      - name: Compare against conference-data branch
+        id: diff
+        run: |
+          git fetch origin conference-data
+          git show origin/conference-data:data/conferences.json > /tmp/old_conferences.json || echo '{"conferences":[]}' > /tmp/old_conferences.json
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          old_data = json.loads(Path("/tmp/old_conferences.json").read_text(encoding="utf-8"))
+          new_data = json.loads(Path("/tmp/new_conferences.json").read_text(encoding="utf-8"))
+          changed = old_data.get("conferences", []) != new_data.get("conferences", [])
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"changed={'true' if changed else 'false'}\n")
+          print(f"Conferences changed: {changed}")
+          PY
+
+      - name: Open or update PR against conference-data
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B bot/update-conferences origin/conference-data
+          cp /tmp/new_conferences.json data/conferences.json
+          git add data/conferences.json
+          git commit -m "[Update] Refresh conference schedule data"
+          git push --force origin bot/update-conferences
+
+          open_count="$(gh pr list --base conference-data --head bot/update-conferences --state open --json number --jq length)"
+          if [ "$open_count" -eq 0 ]; then
+            gh pr create \
+              --base conference-data \
+              --head bot/update-conferences \
+              --title "[Update] Refresh conference schedule data" \
+              --body "Automated daily conference schedule check detected changes in upcoming dates or submission deadlines. Merging this PR updates the live \`/calendar/\` page immediately without modifying \`develop\` or \`main\`."
+          else
+            echo "Existing PR against conference-data updated with latest commit."
+          fi
