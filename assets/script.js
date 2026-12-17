@@ -1584,11 +1584,31 @@
       renderMonthCalendar();
     });
 
-    fetch("../data/conferences.json")
-      .then((resp) => {
-        if (!resp.ok) throw new Error("Failed to fetch conferences.json");
-        return resp.json();
-      })
+    const isLocalPreview =
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "localhost" ||
+      window.location.protocol === "file:";
+    const remoteDataUrl =
+      "https://raw.githubusercontent.com/wondooseo/wondooseo.github.io/conference-data/data/conferences.json";
+
+    const loadConferences = isLocalPreview
+      ? fetch("../data/conferences.json").then((resp) => {
+          if (!resp.ok) throw new Error("Failed to fetch conferences.json");
+          return resp.json();
+        })
+      : fetch(remoteDataUrl, { cache: "no-store" })
+          .then((resp) => {
+            if (!resp.ok) throw new Error("Failed to fetch remote conferences.json");
+            return resp.json();
+          })
+          .catch(() =>
+            fetch("../data/conferences.json").then((resp) => {
+              if (!resp.ok) throw new Error("Failed to fetch fallback conferences.json");
+              return resp.json();
+            })
+          );
+
+    loadConferences
       .then((payload) => {
         allConferences = Array.isArray(payload.conferences) ? payload.conferences : [];
         if (updatedAtEl && payload.updated_at) {
