@@ -6,6 +6,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,6 +27,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "Consumer Electronics Show",
         "category": "Exhibition",
+        "organizer": "Consumer Technology Association (CTA)",
+        "aliases": ["CES", "Consumer Electronics Show"],
         "start": "2027-01-06",
         "end": "2027-01-09",
         "date_text": "2027-01-06 ~ 2027-01-09",
@@ -38,6 +41,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "World Health Expo Dubai (formerly Arab Health)",
         "category": "Exhibition",
+        "organizer": "Informa Markets",
+        "aliases": ["WHX Dubai", "World Health Expo Dubai", "Arab Health"],
         "start": "2027-01-25",
         "end": "2027-01-28",
         "date_text": "2027-01-25 ~ 2027-01-28",
@@ -50,6 +55,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "ViVE Digital Health Event",
         "category": "Exhibition",
+        "organizer": "HLTH & CHIME",
+        "aliases": ["ViVE", "ViVE Digital Health Event"],
         "start": "2027-03-14",
         "end": "2027-03-17",
         "date_text": "2027-03-14 ~ 2027-03-17",
@@ -62,6 +69,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "HIMSS Global Health Conference & Exhibition",
         "category": "Exhibition",
+        "organizer": "HIMSS",
+        "aliases": ["HIMSS", "HIMSS Global Health Conference & Exhibition"],
         "start": "2027-04-05",
         "end": "2027-04-08",
         "date_text": "2027-04-05 ~ 2027-04-08",
@@ -74,6 +83,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "DMEA - Connecting Digital Health",
         "category": "Exhibition",
+        "organizer": "bvitg & Messe Berlin",
+        "aliases": ["DMEA", "DMEA - Connecting Digital Health", "conhIT"],
         "start": "2027-04-13",
         "end": "2027-04-15",
         "date_text": "2027-04-13 ~ 2027-04-15",
@@ -86,6 +97,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "HLTH USA Health Innovation Event",
         "category": "Exhibition",
+        "organizer": "HLTH",
+        "aliases": ["HLTH USA", "HLTH", "HLTH USA Health Innovation Event"],
         "start": "2027-10-17",
         "end": "2027-10-20",
         "date_text": "2027-10-17 ~ 2027-10-20",
@@ -98,6 +111,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "year": 2027,
         "full_name": "MEDICA World Forum for Medicine",
         "category": "Exhibition",
+        "organizer": "Messe D\u00fcsseldorf",
+        "aliases": ["MEDICA", "MEDICA World Forum for Medicine"],
         "start": "2027-11-15",
         "end": "2027-11-18",
         "date_text": "2027-11-15 ~ 2027-11-18",
@@ -107,8 +122,8 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
 ]
 
 
-def fetch_html(url: str, timeout: int = 15) -> str:
-    """Fetch HTML text from an official exhibition webpage."""
+def fetch_html(url: str, timeout: int = 15) -> tuple[str, str]:
+    """Fetch HTML text and the final resolved URL after HTTP redirects."""
     req = urllib.request.Request(
         url,
         headers={
@@ -117,7 +132,20 @@ def fetch_html(url: str, timeout: int = 15) -> str:
         },
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+        return resp.read().decode("utf-8", errors="replace"), resp.geturl()
+
+
+def normalize_name(value: str) -> str:
+    """Normalize an event name for alias matching without year tokens."""
+    stripped = re.sub(r"\b20\d{2}\b", " ", value.lower())
+    cleaned = re.sub(r"[^a-z0-9]+", " ", stripped)
+    return " ".join(cleaned.split())
+
+
+def registrable_domain(url: str) -> str:
+    """Return lowercase host without leading www. for domain-move comparisons."""
+    host = urllib.parse.urlparse(url).netloc.lower().split(":")[0]
+    return host[4:] if host.startswith("www.") else host
 
 
 def normalize_location(loc: Any) -> str:
@@ -160,7 +188,7 @@ def iter_event_nodes(node: Any) -> list[dict[str, Any]]:
 def extract_from_json_ld(
     html_text: str, today_str: str
 ) -> dict[str, str] | None:
-    """Extract upcoming Event startDate, endDate, and location from JSON-LD."""
+    """Extract upcoming Event dates, name, and location from JSON-LD."""
     for raw_block in LD_JSON_RE.findall(html_text):
         try:
             parsed = json.loads(raw_block.strip())
@@ -176,9 +204,11 @@ def extract_from_json_ld(
                 and end >= today_str
             ):
                 return {
+                    "official_name": str(ev.get("name", "")).strip(),
                     "start": start,
                     "end": end,
                     "location": normalize_location(ev.get("location")),
+                    "official_url": str(ev.get("url", "")).strip(),
                 }
     return None
 
@@ -186,12 +216,16 @@ def extract_from_json_ld(
 def extract_with_gemini_api(
     item: dict[str, Any], api_key: str, today_str: str
 ) -> dict[str, str] | None:
-    """Verify next official exhibition dates via Gemini Interactions REST API."""
+    """Verify official exhibition name, dates, and URL via Gemini Interactions API."""
+    aliases_text = ", ".join(item.get("aliases", []))
+    organizer = item.get("organizer", "")
     prompt = (
-        f"Verify the next upcoming official dates (>= {today_str}) and location "
-        f"for the exhibition '{item['title']}' ({item['full_name']}) from its "
-        f"official site {item['link']}. Only return confirmed official dates; if "
-        "not yet officially announced, return empty strings for start and end."
+        f"Verify the next upcoming official dates (>= {today_str}), official brand name, "
+        f"official URL, and location for the exhibition currently listed as "
+        f"'{item['title']}' ({item['full_name']}). Organizer: {organizer}. "
+        f"Known aliases: {aliases_text}. Current URL: {item['link']}. "
+        "Note if the organizer rebranded or moved the official domain. Only return "
+        "confirmed official dates; if unannounced, return empty strings for start and end."
     )
     payload = json.dumps(
         {
@@ -204,11 +238,19 @@ def extract_with_gemini_api(
                 "schema": {
                     "type": "object",
                     "properties": {
+                        "official_name": {"type": "string"},
                         "start": {"type": "string"},
                         "end": {"type": "string"},
                         "location": {"type": "string"},
+                        "official_url": {"type": "string"},
                     },
-                    "required": ["start", "end", "location"],
+                    "required": [
+                        "official_name",
+                        "start",
+                        "end",
+                        "location",
+                        "official_url",
+                    ],
                 },
             },
         }
@@ -254,34 +296,85 @@ def extract_with_gemini_api(
 
     start = str(result.get("start", ""))[:10]
     end = str(result.get("end", start))[:10] or start
-    location = str(result.get("location", "")).strip()
     if (
         ISO_DATE_RE.match(start)
         and ISO_DATE_RE.match(end)
         and start <= end
         and end >= today_str
     ):
-        return {"start": start, "end": end, "location": location}
+        return {
+            "official_name": str(result.get("official_name", "")).strip(),
+            "start": start,
+            "end": end,
+            "location": str(result.get("location", "")).strip(),
+            "official_url": str(result.get("official_url", "")).strip(),
+        }
     return None
 
 
-def track_exhibitions(today_str: str) -> list[dict[str, Any]]:
-    """Build updated exhibition schedule list from official portals and baselines."""
+def detect_rebrand(
+    item: dict[str, Any],
+    extracted: dict[str, str] | None,
+    resolved_url: str,
+) -> dict[str, str] | None:
+    """Detect an unlisted official brand name or cross-domain official move."""
+    reasons: list[str] = []
+    known_norms = [
+        normalize_name(name)
+        for name in [item["title"], item["full_name"], *item.get("aliases", [])]
+        if normalize_name(name)
+    ]
+
+    detected_name = (extracted or {}).get("official_name", "").strip()
+    if detected_name:
+        norm_detected = normalize_name(detected_name)
+        if norm_detected and not any(
+            alias in norm_detected or norm_detected in alias for alias in known_norms
+        ):
+            reasons.append(f"name changed to '{detected_name}'")
+
+    orig_domain = registrable_domain(item["link"])
+    candidate_url = (extracted or {}).get("official_url", "") or resolved_url
+    cand_domain = registrable_domain(candidate_url) if candidate_url else ""
+    if cand_domain and orig_domain and cand_domain != orig_domain:
+        reasons.append(f"domain moved from '{orig_domain}' to '{cand_domain}'")
+
+    if not reasons:
+        return None
+
+    return {
+        "id": item["id"],
+        "current_title": item["title"],
+        "organizer": str(item.get("organizer", "")),
+        "detected_name": detected_name,
+        "detected_url": candidate_url,
+        "reason": "; ".join(reasons),
+    }
+
+
+def track_exhibitions(today_str: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """Track official exhibition schedules and flag potential rebrands."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     tracked: list[dict[str, Any]] = []
+    rebrand_alerts: list[dict[str, str]] = []
 
     for base in EXHIBITION_BASELINES:
         item = dict(base)
         extracted: dict[str, str] | None = None
+        resolved_url = item["link"]
 
         try:
-            html_text = fetch_html(item["link"])
+            html_text, resolved_url = fetch_html(item["link"])
             extracted = extract_from_json_ld(html_text, today_str)
         except (urllib.error.URLError, TimeoutError):
             extracted = None
 
         if extracted is None and api_key:
             extracted = extract_with_gemini_api(item, api_key, today_str)
+
+        alert = detect_rebrand(item, extracted, resolved_url)
+        if alert is not None:
+            rebrand_alerts.append(alert)
 
         if extracted is not None:
             item["start"] = extracted["start"]
@@ -301,16 +394,16 @@ def track_exhibitions(today_str: str) -> list[dict[str, Any]]:
             entry["title"],
         )
     )
-    return tracked
+    return tracked, rebrand_alerts
 
 
 def main() -> None:
-    """Refresh data/exhibitions.json from official portals with safe fallback."""
+    """Refresh data/exhibitions.json and optionally emit rebrand alert JSON."""
     EXHIBITIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
     now_utc = datetime.now(timezone.utc)
     today_str = now_utc.strftime("%Y-%m-%d")
 
-    exhibitions = track_exhibitions(today_str=today_str)
+    exhibitions, rebrand_alerts = track_exhibitions(today_str=today_str)
     if exhibitions:
         EXHIBITIONS_PATH.write_text(
             json.dumps(
@@ -323,6 +416,15 @@ def main() -> None:
                 indent=2,
             )
             + "\n",
+            encoding="utf-8",
+        )
+
+    alert_path_raw = os.environ.get("REBRAND_ALERT_PATH", "").strip()
+    if alert_path_raw:
+        alert_path = Path(alert_path_raw)
+        alert_path.parent.mkdir(parents=True, exist_ok=True)
+        alert_path.write_text(
+            json.dumps(rebrand_alerts, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
 
