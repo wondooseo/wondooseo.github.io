@@ -3896,3 +3896,499 @@ a.gr-row-title:hover {
     break-inside: avoid;
   }
 }
+
+/* ==========================================================================
+   Conference Calendar Page (/calendar/)
+   ========================================================================== */
+
+@media (max-width: 1060px) and (min-width: 861px) {
+  .nav-links {
+    gap: 0.12rem;
+  }
+
+  .nav-links a {
+    padding: 0.38rem 0.52rem;
+    font-size: 0.81rem;
+  }
+}
+
+.conf-calendar-card,
+.conf-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.conf-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.conf-cal-title-wrap {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.conf-cal-summary {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.conf-cal-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.conf-cal-nav-btn {
+  min-height: 32px;
+  padding: 0.32rem 0.68rem;
+  font-size: 0.82rem;
+}
+
+.conf-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.conf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.conf-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.conf-legend-dot--aiml {
+  background-color: var(--tag-conf-text);
+}
+
+.conf-legend-dot--cv {
+  background-color: var(--tag-domestic-text);
+}
+
+.conf-legend-dot--signal {
+  background-color: var(--tag-journal-text);
+}
+
+.conf-legend-dot--healthcare {
+  background-color: var(--tag-patent-text);
+}
+
+.conf-legend-dot--deadline {
+  background-color: var(--tag-domestic-conf-text);
+}
+
+.conf-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.conf-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.conf-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+  min-height: 84px;
+  padding: 0.42rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.conf-day:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-subtle);
+}
+
+.conf-day.is-outside {
+  background-color: var(--bg-page);
+  color: var(--text-muted);
+  opacity: 0.56;
+}
+
+.conf-day.is-today {
+  border-color: var(--accent-border);
+}
+
+.conf-day.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.conf-day-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.conf-day-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.conf-day.is-today .conf-day-num {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.conf-day-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.conf-cal-chip {
+  display: block;
+  padding: 0.1rem 0.32rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid transparent;
+}
+
+.conf-cal-chip--aiml {
+  background-color: var(--tag-conf-bg);
+  color: var(--tag-conf-text);
+  border-color: var(--tag-conf-border);
+}
+
+.conf-cal-chip--cv {
+  background-color: var(--tag-domestic-bg);
+  color: var(--tag-domestic-text);
+  border-color: var(--tag-domestic-border);
+}
+
+.conf-cal-chip--signal {
+  background-color: var(--tag-journal-bg);
+  color: var(--tag-journal-text);
+  border-color: var(--tag-journal-border);
+}
+
+.conf-cal-chip--healthcare {
+  background-color: var(--tag-patent-bg);
+  color: var(--tag-patent-text);
+  border-color: var(--tag-patent-border);
+}
+
+.conf-cal-chip--deadline {
+  background-color: var(--tag-domestic-conf-bg);
+  color: var(--tag-domestic-conf-text);
+  border-color: var(--tag-domestic-conf-border);
+}
+
+.conf-day-dots {
+  display: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.conf-cal-detail {
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.conf-cal-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.conf-cal-detail-empty {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.conf-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.conf-detail-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.conf-detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.conf-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.conf-detail-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.conf-detail-sub {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.conf-detail-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.conf-list-head {
+  align-items: flex-end;
+}
+
+.conf-updated-note {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.conf-list-count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Ported & themed conference cards grid */
+.conf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+
+.conf-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.05rem 1.15rem;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.conf-card:hover {
+  border-color: var(--border-strong);
+}
+
+.conf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.conf-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.conf-dday {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.conf-dday--urgent {
+  background-color: var(--tag-domestic-conf-bg);
+  color: var(--tag-domestic-conf-text);
+  border-color: var(--tag-domestic-conf-border);
+}
+
+.conf-link {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.conf-title {
+  margin: 0 0 0.22rem;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.conf-fullname {
+  margin: 0 0 0.75rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.conf-meta {
+  margin-top: auto;
+  padding-top: 0.68rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.conf-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.81rem;
+}
+
+.conf-meta-row span {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.conf-meta-row strong {
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.conf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  padding-top: 0.68rem;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.conf-action-btn {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.conf-tba-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.conf-empty-state {
+  grid-column: 1 / -1;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 720px) {
+  .conf-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .conf-cal-weekdays,
+  .conf-cal-grid {
+    gap: 0.22rem;
+  }
+
+  .conf-day {
+    min-height: 54px;
+    padding: 0.28rem;
+  }
+
+  .conf-day-chips {
+    display: none;
+  }
+
+  .conf-day-dots {
+    display: flex;
+  }
+
+  .conf-meta-row {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .conf-meta-row strong {
+    text-align: left;
+  }
+}
