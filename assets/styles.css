@@ -4009,7 +4009,7 @@ a.gr-row-title:hover {
 }
 
 .conf-legend-dot--cv {
-  background-color: var(--tag-domestic-text);
+  background-color: var(--tag-domestic-conf-text);
 }
 
 .conf-legend-dot--signal {
@@ -4209,9 +4209,9 @@ a.gr-row-title:hover {
 }
 
 .conf-span-bar--cv {
-  background-color: var(--tag-domestic-bg);
-  color: var(--tag-domestic-text);
-  border-color: var(--tag-domestic-border);
+  background-color: var(--tag-domestic-conf-bg);
+  color: var(--tag-domestic-conf-text);
+  border-color: var(--tag-domestic-conf-border);
 }
 
 .conf-span-bar--signal {

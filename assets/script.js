@@ -1209,7 +1209,7 @@
     }
 
     function fieldBadgeClass(field) {
-      if (field === "CV") return "type-badge type-badge--domestic";
+      if (field === "CV") return "type-badge type-badge--domestic-conf";
       if (field === "Signal") return "type-badge type-badge--journal";
       if (field === "Healthcare") return "type-badge type-badge--patent";
       return "type-badge type-badge--conference";
