@@ -1447,12 +1447,11 @@
           if (ev.end <= wEnd) barClasses.push("is-end");
 
           placedBars.push(
-            '<button type="button" class="' + barClasses.join(" ") + '"' +
+            '<div class="' + barClasses.join(" ") + '"' +
               ' style="grid-column: ' + (startIdx + 1) + " / span " + (endIdx - startIdx + 1) + "; grid-row: " + (lane + 1) + ';"' +
-              ' data-bar-date="' + escapeHtml(segStart) + '"' +
-              ' title="' + escapeHtml(ev.label + " (" + ev.start + " ~ " + ev.end + ")") + '">' +
+              ' aria-hidden="true">' +
               '<span class="conf-span-label">' + escapeHtml(ev.label) + "</span>" +
-            "</button>"
+            "</div>"
           );
         });
 
@@ -1560,16 +1559,6 @@
     }
 
     calGridEl.addEventListener("click", (event) => {
-      const bar = event.target.closest(".conf-span-bar[data-bar-date]");
-      if (bar) {
-        const barDate = bar.getAttribute("data-bar-date");
-        if (barDate) {
-          selectedIso = barDate;
-          renderMonthCalendar();
-        }
-        return;
-      }
-
       const cell = event.target.closest(".conf-day-cell[data-date]");
       if (!cell) return;
       const iso = cell.getAttribute("data-date");
