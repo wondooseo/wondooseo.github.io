@@ -4331,6 +4331,10 @@ a.gr-row-title:hover {
   color: var(--text-muted);
 }
 
+.conf-list-tabs {
+  margin-top: 0;
+}
+
 .conf-updated-note {
   font-size: 0.84rem;
   color: var(--text-muted);
@@ -4338,6 +4342,10 @@ a.gr-row-title:hover {
 }
 
 /* Ported & themed conference cards grid */
+.conf-grid[hidden] {
+  display: none;
+}
+
 .conf-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
