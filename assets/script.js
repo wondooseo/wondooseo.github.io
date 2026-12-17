@@ -1139,7 +1139,6 @@
     const calTitleEl = document.getElementById("conf-cal-title");
     const calSummaryEl = document.getElementById("conf-cal-summary");
     const calDetailEl = document.getElementById("conf-cal-detail");
-    const listCountEl = document.getElementById("conf-list-count");
     const updatedAtEl = document.getElementById("conf-updated-at");
     const filterStatusEl = document.getElementById("conf-filter-status");
     const prevBtn = document.getElementById("conf-cal-prev");
@@ -1486,9 +1485,6 @@
 
     function renderConferenceCards() {
       const filtered = getFilteredConferences();
-      if (listCountEl) {
-        listCountEl.textContent = filtered.length + (filtered.length === 1 ? " conference" : " conferences");
-      }
       if (filterStatusEl) {
         filterStatusEl.textContent = "Showing " + filtered.length + " conferences";
       }
@@ -1601,7 +1597,7 @@
       .then((payload) => {
         allConferences = Array.isArray(payload.conferences) ? payload.conferences : [];
         if (updatedAtEl && payload.updated_at) {
-          updatedAtEl.textContent = "Source: " + (payload.source || "curated schedules") + " \u00b7 Updated " + payload.updated_at.slice(0, 10);
+          updatedAtEl.textContent = "Updated " + payload.updated_at.slice(0, 10);
         }
         renderMonthCalendar();
         renderConferenceCards();

@@ -4300,19 +4300,8 @@ a.gr-row-title:hover {
   color: var(--text-muted);
 }
 
-.conf-list-head {
-  align-items: flex-end;
-}
-
 .conf-updated-note {
-  margin-top: 0.2rem;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.conf-list-count {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.84rem;
   color: var(--text-muted);
   white-space: nowrap;
 }
