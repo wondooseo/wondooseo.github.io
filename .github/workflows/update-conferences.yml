@@ -25,7 +25,7 @@ jobs:
       - name: Fetch latest conference and exhibition schedules
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          REBRAND_ALERT_PATH: /tmp/rebrand_alerts.json
+          EXHIBITION_ALERT_PATH: /tmp/exhibition_alerts.json
         run: |
           python scripts/update_conferences.py
           python scripts/update_exhibitions.py
@@ -54,27 +54,26 @@ jobs:
               or old_expo.get("exhibitions", []) != new_expo.get("exhibitions", [])
           )
 
-          alerts_file = Path("/tmp/rebrand_alerts.json")
+          alerts_file = Path("/tmp/exhibition_alerts.json")
           alerts = json.loads(alerts_file.read_text(encoding="utf-8")) if alerts_file.is_file() else []
-          rebrand = len(alerts) > 0
+          review_required = len(alerts) > 0
 
           summary_lines = [
-              f"- **{a['current_title']}** ({a.get('organizer', 'N/A')}): {a['reason']}"
+              f"- **[{a.get('alert_type', 'review')}] {a['current_title']}** ({a.get('organizer', 'N/A')}): {a['reason']}"
               for a in alerts
           ]
-          Path("/tmp/rebrand_summary.md").write_text("\n".join(summary_lines), encoding="utf-8")
+          Path("/tmp/review_summary.md").write_text("\n".join(summary_lines), encoding="utf-8")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"changed={'true' if changed else 'false'}\n")
-              fh.write(f"rebrand={'true' if rebrand else 'false'}\n")
-          print(f"Data changed: {changed} | Rebrand detected: {rebrand}")
+              fh.write(f"review_required={'true' if review_required else 'false'}\n")
+          print(f"Data changed: {changed} | Review required: {review_required}")
           PY
 
-      - name: Open PR against conference-data (hold auto-merge on rebrand)
-        if: steps.diff.outputs.changed == 'true' || steps.diff.outputs.rebrand == 'true'
+      - name: Auto-merge normal conference and exhibition updates
+        if: steps.diff.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          REBRAND: ${{ steps.diff.outputs.rebrand }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -83,37 +82,56 @@ jobs:
           cp /tmp/new_conferences.json data/conferences.json
           cp /tmp/new_exhibitions.json data/exhibitions.json
           git add data/conferences.json data/exhibitions.json
-          if git diff --cached --quiet; then
-            git commit --allow-empty -m "[Alert] Review exhibition rebrand detection"
-          else
+          if ! git diff --cached --quiet; then
             git commit -m "[Update] Refresh conference and exhibition data"
-          fi
-          git push --force origin bot/update-conferences
+            git push --force origin bot/update-conferences
 
-          if [ "$REBRAND" = "true" ]; then
-            pr_title="[Review Required] Exhibition rebrand or domain move detected"
-            pr_body="$(printf '@wondooseo Possible exhibition rebrand or official domain move detected. Auto-merge has been held for manual review:\n\n%s\n' "$(cat /tmp/rebrand_summary.md)")"
-          else
             pr_title="[Update] Refresh conference and exhibition data"
-            pr_body="Automated daily check detected updates in upcoming conferences or major tech/health exhibitions. Auto-merged into \`conference-data\` to update the live \`/calendar/\` page immediately."
+            pr_body="Automated daily check detected updates in upcoming conferences or exhibitions without name changes. Auto-merged into \`conference-data\` to update the live \`/calendar/\` page immediately."
+
+            pr_ref="$(gh pr list --base conference-data --head bot/update-conferences --state open --json number --jq '.[0].number // empty')"
+            if [ -z "$pr_ref" ]; then
+              pr_ref="$(gh pr create \
+                --base conference-data \
+                --head bot/update-conferences \
+                --title "$pr_title" \
+                --body "$pr_body")"
+            else
+              gh pr edit "$pr_ref" --title "$pr_title" --body "$pr_body"
+            fi
+
+            git checkout -
+            gh pr merge "$pr_ref" --merge --delete-branch
+          else
+            git checkout -
           fi
 
-          pr_ref="$(gh pr list --base conference-data --head bot/update-conferences --state open --json number --jq '.[0].number // empty')"
+      - name: Open manual review PR for rebrand or discontinuation
+        if: steps.diff.outputs.review_required == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin conference-data
+          git checkout -B bot/review-exhibition-alerts origin/conference-data
+          git commit --allow-empty -m "[Alert] Review exhibition rebrand or discontinuation"
+          git push --force origin bot/review-exhibition-alerts
+
+          pr_title="[Review Required] Exhibition rebrand or discontinuation detected"
+          pr_body="$(printf '@wondooseo An exhibition name change or discontinuation was detected. Normal unchanged updates were processed separately, while the flagged item(s) below are held for your approval:\n\n%s\n' "$(cat /tmp/review_summary.md)")"
+
+          pr_ref="$(gh pr list --base conference-data --head bot/review-exhibition-alerts --state open --json number --jq '.[0].number // empty')"
           if [ -z "$pr_ref" ]; then
             pr_ref="$(gh pr create \
               --base conference-data \
-              --head bot/update-conferences \
+              --head bot/review-exhibition-alerts \
               --title "$pr_title" \
               --body "$pr_body")"
           else
             gh pr edit "$pr_ref" --title "$pr_title" --body "$pr_body"
           fi
 
-          if [ "$REBRAND" = "true" ]; then
-            gh pr edit "$pr_ref" --add-assignee wondooseo || true
-            gh pr edit "$pr_ref" --add-reviewer wondooseo || true
-            echo "Auto-merge held for @wondooseo review due to rebrand alert."
-          else
-            git checkout -
-            gh pr merge "$pr_ref" --merge --delete-branch
-          fi
+          gh pr edit "$pr_ref" --add-assignee wondooseo || true
+          gh pr edit "$pr_ref" --add-reviewer wondooseo || true
+          echo "Manual review PR #$pr_ref opened for @wondooseo."

@@ -50,6 +50,25 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "link": "https://www.worldhealthexpo.com/",
     },
     {
+        "id": "kimes27",
+        "title": "KIMES",
+        "year": 2027,
+        "full_name": "Korea International Medical & Hospital Equipment Show",
+        "category": "Exhibition",
+        "organizer": "Korea E&EX, KMDICA & KMDIA",
+        "aliases": [
+            "KIMES",
+            "Korea International Medical & Hospital Equipment Show",
+            "국제의료기기 병원설비전시회",
+            "국제의료기기·병원설비전시회",
+        ],
+        "start": "2027-03-18",
+        "end": "2027-03-21",
+        "date_text": "2027-03-18 ~ 2027-03-21",
+        "location": "Seoul, South Korea",
+        "link": "https://kimes.kr/",
+    },
+    {
         "id": "vive27",
         "title": "ViVE",
         "year": 2027,
@@ -92,6 +111,27 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "link": "https://www.dmea.de/en/",
     },
     {
+        "id": "khf27",
+        "title": "KHF",
+        "year": 2027,
+        "full_name": "K-Hospital + Health Tech Fair",
+        "category": "Exhibition",
+        "organizer": "Korean Hospital Association (KHA)",
+        "aliases": [
+            "KHF",
+            "K-Hospital + Health Tech Fair",
+            "K-HOSPITAL+HEALTH TECH FAIR",
+            "K-Hospital Fair",
+            "국제 병원의료산업 박람회",
+            "국제병원의료산업박람회",
+        ],
+        "start": "2027-08-24",
+        "end": "2027-08-26",
+        "date_text": "2027-08-24 ~ 2027-08-26",
+        "location": "Seoul, South Korea",
+        "link": "https://khospital.org/",
+    },
+    {
         "id": "hlthusa27",
         "title": "HLTH USA",
         "year": 2027,
@@ -119,6 +159,28 @@ EXHIBITION_BASELINES: list[dict[str, Any]] = [
         "location": "D\u00fcsseldorf, Germany",
         "link": "https://www.medica-tradefair.com/",
     },
+    {
+        "id": "dhp27",
+        "title": "DHP",
+        "year": 2027,
+        "full_name": "Digital Healthcare Partners Annual Conference",
+        "category": "Exhibition",
+        "organizer": "Digital Healthcare Partners (DHP)",
+        "aliases": [
+            "DHP",
+            "DHP Annual Conference",
+            "Digital Healthcare Partners",
+            "Digital Healthcare Partners Annual Conference",
+            "DHP Demo Day",
+            "DHP 데모데이",
+            "디지털 헬스케어 파트너스",
+        ],
+        "start": "",
+        "end": "",
+        "date_text": "TBA (Typically Nov)",
+        "location": "Seoul, South Korea",
+        "link": "https://dhpartners.io/",
+    },
 ]
 
 
@@ -138,7 +200,7 @@ def fetch_html(url: str, timeout: int = 15) -> tuple[str, str]:
 def normalize_name(value: str) -> str:
     """Normalize an event name for alias matching without year tokens."""
     stripped = re.sub(r"\b20\d{2}\b", " ", value.lower())
-    cleaned = re.sub(r"[^a-z0-9]+", " ", stripped)
+    cleaned = re.sub(r"[^a-z0-9\uac00-\ud7a3]+", " ", stripped)
     return " ".join(cleaned.split())
 
 
@@ -209,6 +271,8 @@ def extract_from_json_ld(
                     "end": end,
                     "location": normalize_location(ev.get("location")),
                     "official_url": str(ev.get("url", "")).strip(),
+                    "status": "active",
+                    "status_note": "",
                 }
     return None
 
@@ -221,11 +285,16 @@ def extract_with_gemini_api(
     organizer = item.get("organizer", "")
     prompt = (
         f"Verify the next upcoming official dates (>= {today_str}), official brand name, "
-        f"official URL, and location for the exhibition currently listed as "
+        f"official URL, location, and event status for the exhibition currently listed as "
         f"'{item['title']}' ({item['full_name']}). Organizer: {organizer}. "
         f"Known aliases: {aliases_text}. Current URL: {item['link']}. "
-        "Note if the organizer rebranded or moved the official domain. Only return "
-        "confirmed official dates; if unannounced, return empty strings for start and end."
+        "Classify status as: "
+        "'active' if confirmed upcoming dates (>= today) are published; "
+        "'unannounced' if this is an ongoing annual event whose next dates are not yet published; "
+        "'discontinued' ONLY if there is explicit official evidence that the event is permanently "
+        "cancelled, discontinued, or shut down, or has not been held for 2+ consecutive years with no successor. "
+        "If the organizer rebranded the event name, return the new name in official_name and briefly explain in status_note. "
+        "Only return confirmed official dates; if unannounced or discontinued, return empty strings for start and end."
     )
     payload = json.dumps(
         {
@@ -243,6 +312,11 @@ def extract_with_gemini_api(
                         "end": {"type": "string"},
                         "location": {"type": "string"},
                         "official_url": {"type": "string"},
+                        "status": {
+                            "type": "string",
+                            "enum": ["active", "unannounced", "discontinued"],
+                        },
+                        "status_note": {"type": "string"},
                     },
                     "required": [
                         "official_name",
@@ -250,6 +324,8 @@ def extract_with_gemini_api(
                         "end",
                         "location",
                         "official_url",
+                        "status",
+                        "status_note",
                     ],
                 },
             },
@@ -294,77 +370,93 @@ def extract_with_gemini_api(
     except json.JSONDecodeError:
         return None
 
+    official_name = str(result.get("official_name", "")).strip()
     start = str(result.get("start", ""))[:10]
     end = str(result.get("end", start))[:10] or start
-    if (
+    has_valid_dates = bool(
         ISO_DATE_RE.match(start)
         and ISO_DATE_RE.match(end)
         and start <= end
         and end >= today_str
-    ):
+    )
+    if not has_valid_dates:
+        start = ""
+        end = ""
+
+    status = str(result.get("status", "")).strip().lower()
+    if status not in {"active", "unannounced", "discontinued"}:
+        status = "active" if has_valid_dates else "unannounced"
+    status_note = str(result.get("status_note", "")).strip()
+
+    if has_valid_dates or status == "discontinued" or official_name:
         return {
-            "official_name": str(result.get("official_name", "")).strip(),
+            "official_name": official_name,
             "start": start,
             "end": end,
             "location": str(result.get("location", "")).strip(),
             "official_url": str(result.get("official_url", "")).strip(),
+            "status": status,
+            "status_note": status_note,
         }
     return None
 
 
-def detect_rebrand(
+def detect_review_alert(
     item: dict[str, Any],
     extracted: dict[str, str] | None,
-    resolved_url: str,
 ) -> dict[str, str] | None:
-    """Detect an unlisted official brand name or cross-domain official move."""
+    """Flag only event discontinuation or unlisted official brand name changes."""
+    if not extracted:
+        return None
+
     reasons: list[str] = []
+    alert_types: list[str] = []
     known_norms = [
         normalize_name(name)
         for name in [item["title"], item["full_name"], *item.get("aliases", [])]
         if normalize_name(name)
     ]
 
-    detected_name = (extracted or {}).get("official_name", "").strip()
+    detected_name = extracted.get("official_name", "").strip()
     if detected_name:
         norm_detected = normalize_name(detected_name)
         if norm_detected and not any(
             alias in norm_detected or norm_detected in alias for alias in known_norms
         ):
+            alert_types.append("rebrand")
             reasons.append(f"name changed to '{detected_name}'")
 
-    orig_domain = registrable_domain(item["link"])
-    candidate_url = (extracted or {}).get("official_url", "") or resolved_url
-    cand_domain = registrable_domain(candidate_url) if candidate_url else ""
-    if cand_domain and orig_domain and cand_domain != orig_domain:
-        reasons.append(f"domain moved from '{orig_domain}' to '{cand_domain}'")
+    if extracted.get("status") == "discontinued":
+        alert_types.append("discontinued")
+        note = extracted.get("status_note", "").strip()
+        reasons.append(note or "event appears discontinued or no longer held")
 
     if not reasons:
         return None
 
     return {
         "id": item["id"],
+        "alert_type": "+".join(alert_types),
         "current_title": item["title"],
         "organizer": str(item.get("organizer", "")),
         "detected_name": detected_name,
-        "detected_url": candidate_url,
+        "detected_url": extracted.get("official_url", "").strip() or item["link"],
         "reason": "; ".join(reasons),
     }
 
 
 def track_exhibitions(today_str: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    """Track official exhibition schedules and flag potential rebrands."""
+    """Track official exhibition schedules and flag rebrands or discontinuations."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     tracked: list[dict[str, Any]] = []
-    rebrand_alerts: list[dict[str, str]] = []
+    review_alerts: list[dict[str, str]] = []
 
     for base in EXHIBITION_BASELINES:
         item = dict(base)
         extracted: dict[str, str] | None = None
-        resolved_url = item["link"]
 
         try:
-            html_text, resolved_url = fetch_html(item["link"])
+            html_text, _ = fetch_html(item["link"])
             extracted = extract_from_json_ld(html_text, today_str)
         except (urllib.error.URLError, TimeoutError):
             extracted = None
@@ -372,11 +464,10 @@ def track_exhibitions(today_str: str) -> tuple[list[dict[str, Any]], list[dict[s
         if extracted is None and api_key:
             extracted = extract_with_gemini_api(item, api_key, today_str)
 
-        alert = detect_rebrand(item, extracted, resolved_url)
+        alert = detect_review_alert(item, extracted)
         if alert is not None:
-            rebrand_alerts.append(alert)
-
-        if extracted is not None:
+            review_alerts.append(alert)
+        elif extracted is not None and extracted.get("start") and extracted.get("end"):
             item["start"] = extracted["start"]
             item["end"] = extracted["end"]
             item["date_text"] = f"{extracted['start']} ~ {extracted['end']}"
@@ -394,16 +485,16 @@ def track_exhibitions(today_str: str) -> tuple[list[dict[str, Any]], list[dict[s
             entry["title"],
         )
     )
-    return tracked, rebrand_alerts
+    return tracked, review_alerts
 
 
 def main() -> None:
-    """Refresh data/exhibitions.json and optionally emit rebrand alert JSON."""
+    """Refresh data/exhibitions.json and optionally emit review alert JSON."""
     EXHIBITIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
     now_utc = datetime.now(timezone.utc)
     today_str = now_utc.strftime("%Y-%m-%d")
 
-    exhibitions, rebrand_alerts = track_exhibitions(today_str=today_str)
+    exhibitions, review_alerts = track_exhibitions(today_str=today_str)
     if exhibitions:
         EXHIBITIONS_PATH.write_text(
             json.dumps(
@@ -419,12 +510,15 @@ def main() -> None:
             encoding="utf-8",
         )
 
-    alert_path_raw = os.environ.get("REBRAND_ALERT_PATH", "").strip()
+    alert_path_raw = (
+        os.environ.get("EXHIBITION_ALERT_PATH")
+        or os.environ.get("REBRAND_ALERT_PATH", "")
+    ).strip()
     if alert_path_raw:
         alert_path = Path(alert_path_raw)
         alert_path.parent.mkdir(parents=True, exist_ok=True)
         alert_path.write_text(
-            json.dumps(rebrand_alerts, ensure_ascii=False, indent=2) + "\n",
+            json.dumps(review_alerts, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
 
