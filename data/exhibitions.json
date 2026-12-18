@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18T00:00:00Z",
+  "updated_at": "2026-12-18T03:57:41Z",
   "source": "Official exhibition portals (JSON-LD + Gemini API tracker)",
   "exhibitions": [
     {
@@ -51,7 +51,7 @@
       "start": "2027-03-14",
       "end": "2027-03-17",
       "date_text": "2027-03-14 ~ 2027-03-17",
-      "location": "Nashville, USA",
+      "location": "Nashville, US",
       "link": "https://www.viveevent.com/"
     },
     {
