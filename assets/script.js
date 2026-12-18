@@ -1414,12 +1414,9 @@
 
       const monthPrefix = viewYear + "-" + pad2(viewMonth + 1) + "-";
       const monthFirstIso = toIsoDate(viewYear, viewMonth, 1);
-      const monthLastIso = toIsoDate(viewYear, viewMonth, daysInMonth);
-      const activeSpansInMonth = spans.filter((ev) => ev.end >= monthFirstIso && ev.start <= monthLastIso);
 
       if (!selectedIso || !selectedIso.startsWith(monthPrefix)) {
-        const firstInMonth = activeSpansInMonth.find((ev) => ev.start >= monthFirstIso) || activeSpansInMonth[0];
-        selectedIso = firstInMonth ? (firstInMonth.start < monthFirstIso ? monthFirstIso : firstInMonth.start) : "";
+        selectedIso = (viewYear === minYear && viewMonth === minMonth) ? todayIso : monthFirstIso;
       }
 
       if (calTitleEl) {
@@ -1590,7 +1587,7 @@
       if (isBeforeMinMonth(d.getFullYear(), d.getMonth())) return;
       viewYear = d.getFullYear();
       viewMonth = d.getMonth();
-      selectedIso = (viewYear === minYear && viewMonth === minMonth) ? todayIso : "";
+      selectedIso = (viewYear === minYear && viewMonth === minMonth) ? todayIso : toIsoDate(viewYear, viewMonth, 1);
       renderMonthCalendar();
     }
 
