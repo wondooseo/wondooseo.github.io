@@ -38,6 +38,25 @@
       "link": "https://www.worldhealthexpo.com/"
     },
     {
+      "id": "kimes27",
+      "title": "KIMES",
+      "year": 2027,
+      "full_name": "Korea International Medical & Hospital Equipment Show",
+      "category": "Exhibition",
+      "organizer": "Korea E&EX, KMDICA & KMDIA",
+      "aliases": [
+        "KIMES",
+        "Korea International Medical & Hospital Equipment Show",
+        "국제의료기기 병원설비전시회",
+        "국제의료기기·병원설비전시회"
+      ],
+      "start": "2027-03-18",
+      "end": "2027-03-21",
+      "date_text": "2027-03-18 ~ 2027-03-21",
+      "location": "Seoul, South Korea",
+      "link": "https://kimes.kr/"
+    },
+    {
       "id": "vive27",
       "title": "ViVE",
       "year": 2027,
@@ -90,6 +109,27 @@
       "link": "https://www.dmea.de/en/"
     },
     {
+      "id": "khf27",
+      "title": "KHF",
+      "year": 2027,
+      "full_name": "K-Hospital + Health Tech Fair",
+      "category": "Exhibition",
+      "organizer": "Korean Hospital Association (KHA)",
+      "aliases": [
+        "KHF",
+        "K-Hospital + Health Tech Fair",
+        "K-HOSPITAL+HEALTH TECH FAIR",
+        "K-Hospital Fair",
+        "국제 병원의료산업 박람회",
+        "국제병원의료산업박람회"
+      ],
+      "start": "2027-08-24",
+      "end": "2027-08-26",
+      "date_text": "2027-08-24 ~ 2027-08-26",
+      "location": "Seoul, South Korea",
+      "link": "https://khospital.org/"
+    },
+    {
       "id": "hlthusa27",
       "title": "HLTH USA",
       "year": 2027,
@@ -123,6 +163,28 @@
       "date_text": "2027-11-15 ~ 2027-11-18",
       "location": "Düsseldorf, Germany",
       "link": "https://www.medica-tradefair.com/"
+    },
+    {
+      "id": "dhp27",
+      "title": "DHP",
+      "year": 2027,
+      "full_name": "Digital Healthcare Partners Annual Conference",
+      "category": "Exhibition",
+      "organizer": "Digital Healthcare Partners (DHP)",
+      "aliases": [
+        "DHP",
+        "DHP Annual Conference",
+        "Digital Healthcare Partners",
+        "Digital Healthcare Partners Annual Conference",
+        "DHP Demo Day",
+        "DHP 데모데이",
+        "디지털 헬스케어 파트너스"
+      ],
+      "start": "",
+      "end": "",
+      "date_text": "TBA (Typically Nov)",
+      "location": "Seoul, South Korea",
+      "link": "https://dhpartners.io/"
     }
   ]
 }
