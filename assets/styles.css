@@ -1106,9 +1106,7 @@ html:has(.lightbox-dialog[open]) {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-primary);
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.7rem;
-  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.65rem;
 }
 
 .social-list {
