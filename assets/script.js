@@ -116,41 +116,42 @@
     });
   });
 
-  // Mobile navigation drawer (auto-closes when expanding past mobile breakpoint)
-  const mobileBtn = document.getElementById("mobile-menu-btn");
-  const mobileDrawer = document.getElementById("mobile-drawer");
-  if (mobileBtn && mobileDrawer) {
-    function setMobileDrawerOpen(open) {
-      mobileBtn.setAttribute("aria-expanded", String(open));
-      mobileDrawer.classList.toggle("is-open", open);
+  // Mobile horizontal swipe subnav with edge fade + arrow scroll cues
+  function initMobileSubnav() {
+    const wrap = document.querySelector(".mobile-subnav-wrap");
+    const nav = wrap ? wrap.querySelector(".mobile-subnav") : null;
+    if (!wrap || !nav) return;
+
+    const prevBtn = wrap.querySelector(".mobile-subnav-arrow--left");
+    const nextBtn = wrap.querySelector(".mobile-subnav-arrow--right");
+
+    function updateScrollCues() {
+      const maxScroll = Math.max(0, nav.scrollWidth - nav.clientWidth);
+      wrap.classList.toggle("has-scroll-left", nav.scrollLeft > 4);
+      wrap.classList.toggle("has-scroll-right", nav.scrollLeft < maxScroll - 4);
     }
 
-    mobileBtn.addEventListener("click", () => {
-      const expanded = mobileBtn.getAttribute("aria-expanded") === "true";
-      setMobileDrawerOpen(!expanded);
-    });
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => {
+        nav.scrollBy({ left: -140, behavior: "smooth" });
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        nav.scrollBy({ left: 140, behavior: "smooth" });
+      });
+    }
 
-    const mobileBreakpoint = window.matchMedia("(max-width: 860px)");
-    mobileBreakpoint.addEventListener("change", (event) => {
-      if (!event.matches) {
-        setMobileDrawerOpen(false);
-      }
-    });
+    nav.addEventListener("scroll", updateScrollCues, { passive: true });
+    window.addEventListener("resize", updateScrollCues);
+
+    const activeLink = nav.querySelector('a[aria-current="page"], a.is-parent-active');
+    if (activeLink && nav.scrollWidth > nav.clientWidth) {
+      activeLink.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+    }
+    updateScrollCues();
   }
-
-  // Shared submenu accordion toggles (mobile drawer & desktop sidebar)
-  const submenuToggles = document.querySelectorAll(".mobile-submenu-toggle, .category-submenu-toggle");
-  submenuToggles.forEach((toggleBtn) => {
-    const targetId = toggleBtn.getAttribute("aria-controls");
-    const targetPanel = targetId ? document.getElementById(targetId) : null;
-    if (!targetPanel) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const expanded = toggleBtn.getAttribute("aria-expanded") === "true";
-      toggleBtn.setAttribute("aria-expanded", String(!expanded));
-      targetPanel.classList.toggle("is-open", !expanded);
-    });
-  });
+  initMobileSubnav();
 
   // Interactive section tabs (e.g., ABOUT ME) with keyboard navigation & hash sync
   const sectionTabs = Array.from(document.querySelectorAll('[role="tab"][data-tab]'));
