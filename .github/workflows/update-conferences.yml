@@ -2,8 +2,8 @@ name: Daily Calendar & Exhibition Sync
 
 on:
   schedule:
-    # Daily at 00:00 UTC (09:00 KST)
-    - cron: "0 0 * * *"
+    # Daily at 06:24 UTC (15:24 KST)
+    - cron: "24 6 * * *"
   workflow_dispatch:
 
 permissions:
