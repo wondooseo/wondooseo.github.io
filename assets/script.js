@@ -1340,8 +1340,10 @@
 
       const matches = spans.filter((ev) => selectedIso >= ev.start && selectedIso <= ev.end);
       if (!matches.length) {
+        const formattedSelected = formatDisplayDate(selectedIso);
+        const suffix = formattedSelected.endsWith(".") ? "" : ".";
         calDetailEl.innerHTML =
-          '<p class="conf-cal-detail-empty">No tracked conference sessions or submission windows fall on ' + escapeHtml(formatDisplayDate(selectedIso)) + ".</p>";
+          '<p class="conf-cal-detail-empty">No tracked conference sessions or submission windows fall on ' + escapeHtml(formattedSelected) + suffix + "</p>";
         return;
       }
 
