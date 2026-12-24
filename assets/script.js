@@ -1189,6 +1189,23 @@
       return { year: parts[0], month: parts[1] - 1, day: parts[2] };
     }
 
+    function formatDisplayDate(iso) {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? (m[1] + ". " + m[2] + ". " + m[3] + ".") : String(iso || "");
+    }
+
+    function formatDisplayDateRange(start, end, fallbackText) {
+      if (start) {
+        const s = formatDisplayDate(start);
+        return (end && end !== start) ? (s + " \u2013 " + formatDisplayDate(end)) : s;
+      }
+      if (!fallbackText) return "TBA";
+      return String(fallbackText).replace(
+        /(\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})/g,
+        (_, a, b) => formatDisplayDate(a) + " \u2013 " + formatDisplayDate(b)
+      ).replace(/(\d{4})-(\d{2})-(\d{2})/g, "$1. $2. $3.");
+    }
+
     function addDaysIso(iso, deltaDays) {
       const p = parseIsoDate(iso);
       if (!p) return "";
@@ -1323,8 +1340,10 @@
 
       const matches = spans.filter((ev) => selectedIso >= ev.start && selectedIso <= ev.end);
       if (!matches.length) {
+        const formattedSelected = formatDisplayDate(selectedIso);
+        const suffix = formattedSelected.endsWith(".") ? "" : ".";
         calDetailEl.innerHTML =
-          '<p class="conf-cal-detail-empty">No tracked conference sessions or submission windows fall on ' + escapeHtml(selectedIso) + ".</p>";
+          '<p class="conf-cal-detail-empty">No tracked conference sessions or submission windows fall on ' + escapeHtml(formattedSelected) + suffix + "</p>";
         return;
       }
 
@@ -1339,15 +1358,15 @@
             ? '<span class="conf-dday">' + escapeHtml(c.deadline_label || "Deadline") + " (Due Today)</span>"
             : '<span class="conf-dday">' + escapeHtml(c.title) + " Submission Available</span>";
           scheduleMeta =
-            escapeHtml((c.deadline_label || "Submission") + " window: " + ev.start + " ~ " + c.deadline_date) +
-            " \u00b7 Conference: " + escapeHtml(c.date_text || (c.start + " ~ " + c.end)) +
+            escapeHtml((c.deadline_label || "Submission") + " window: " + formatDisplayDateRange(ev.start, c.deadline_date, "")) +
+            " \u00b7 Conference: " + escapeHtml(formatDisplayDateRange(c.start, c.end, c.date_text)) +
             " (" + escapeHtml(c.location || "TBA") + ")";
         } else if (ev.kind === "exhibition") {
           kindBadge = '<span class="conf-dday">Exhibition Dates</span>';
-          scheduleMeta = escapeHtml(c.date_text || (c.start + " ~ " + c.end)) + " \u00b7 " + escapeHtml(c.location || "TBA");
+          scheduleMeta = escapeHtml(formatDisplayDateRange(c.start, c.end, c.date_text)) + " \u00b7 " + escapeHtml(c.location || "TBA");
         } else {
           kindBadge = '<span class="conf-dday">Conference Dates</span>';
-          scheduleMeta = escapeHtml(c.date_text || (c.start + " ~ " + c.end)) + " \u00b7 " + escapeHtml(c.location || "TBA");
+          scheduleMeta = escapeHtml(formatDisplayDateRange(c.start, c.end, c.date_text)) + " \u00b7 " + escapeHtml(c.location || "TBA");
         }
 
         const badgeText = ev.kind === "exhibition" ? "Exhibition" : (c.field || "Conference");
@@ -1500,9 +1519,9 @@
       gridEl.innerHTML = allConferences.map((c) => {
         const dday = computeDday(c.start, c.end);
         const ddayCls = dday.urgent ? "conf-dday conf-dday--urgent" : "conf-dday";
-        const dateStr = c.start ? (c.start + " ~ " + (c.end || c.start)) : (c.date_text || "TBA");
+        const dateStr = formatDisplayDateRange(c.start, c.end, c.date_text);
         const dlHtml = c.deadline_date
-          ? '<div class="conf-meta-row"><span>Key Date</span><strong>' + escapeHtml((c.deadline_label || "Deadline") + " (" + c.deadline_date + ")") + "</strong></div>"
+          ? '<div class="conf-meta-row"><span>Key Date</span><strong>' + escapeHtml((c.deadline_label || "Deadline") + " (" + formatDisplayDate(c.deadline_date) + ")") + "</strong></div>"
           : '<div class="conf-meta-row"><span>Submission</span><strong>Pending announcement</strong></div>';
 
         return (
@@ -1536,7 +1555,7 @@
       expoGridEl.innerHTML = allExhibitions.map((ex) => {
         const dday = computeDday(ex.start, ex.end);
         const ddayCls = dday.urgent ? "conf-dday conf-dday--urgent" : "conf-dday";
-        const dateStr = ex.start ? (ex.start + " ~ " + (ex.end || ex.start)) : (ex.date_text || "TBA");
+        const dateStr = formatDisplayDateRange(ex.start, ex.end, ex.date_text);
         const organizerRow = ex.organizer
           ? '<div class="conf-meta-row"><span>Organizer</span><strong>' + escapeHtml(ex.organizer) + "</strong></div>"
           : "";
@@ -1565,7 +1584,7 @@
     function updateUpdatedTimestamp() {
       if (!updatedAtEl) return;
       const dateStr = activeTab === "exhibitions" ? (expoUpdatedStr || confUpdatedStr) : confUpdatedStr;
-      updatedAtEl.textContent = dateStr ? ("Updated " + dateStr) : "";
+      updatedAtEl.textContent = dateStr ? ("Updated " + formatDisplayDate(dateStr)) : "";
     }
 
     function setActiveListTab(nextTab) {
