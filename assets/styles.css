@@ -509,6 +509,12 @@ img {
   flex-shrink: 0;
 }
 
+/* Guard against stale cached HTML during deployments */
+.mobile-menu-btn,
+.mobile-drawer {
+  display: none;
+}
+
 .mobile-subnav-wrap {
   display: none;
 }
@@ -522,6 +528,7 @@ img {
   padding: 0.45rem 1.75rem 0.45rem 1rem;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
 }
 
 .mobile-subnav::-webkit-scrollbar {
@@ -566,6 +573,7 @@ img {
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
+  touch-action: pan-x;
   transition: opacity 0.18s ease, color 0.15s ease;
 }
 
