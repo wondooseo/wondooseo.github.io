@@ -1101,7 +1101,7 @@ html:has(.lightbox-dialog[open]) {
 
 
 .sidebar-section-title {
-  font-size: 1.05rem;
+  font-size: 0.86rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
