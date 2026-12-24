@@ -97,39 +97,26 @@
           </svg>
           <span id="theme-toggle-label">Dark</span>
         </button>
-
-        <button id="mobile-menu-btn" class="btn mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-          <span>Menu</span>
-        </button>
       </div>
     </div>
 
-    <nav id="mobile-drawer" class="mobile-drawer" aria-label="Mobile navigation">
-      <a href="../">HOME</a>
-      <a href="../cv/">CV</a>
-      <a href="../about-me/">ABOUT ME</a>
-      <a href="../publications/">PUBLICATIONS</a>
-      <a href="../calendar/" aria-current="page">CALENDAR</a>
-      <div class="mobile-nav-group">
-        <div class="mobile-nav-row">
-          <a href="../hobbies/">HOBBIES</a>
-          <button class="mobile-submenu-toggle" type="button" aria-expanded="false" aria-controls="mobile-hobbies-submenu" aria-label="Toggle Hobbies submenu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-          </button>
-        </div>
-        <div id="mobile-hobbies-submenu" class="mobile-submenu">
-          <a href="../hobbies/game-review/">Game Review</a>
-          <a href="../hobbies/travel/">Travel</a>
-          <a href="../hobbies/kendo/">Kendo</a>
-        </div>
-      </div>
-      <a href="../contact/">CONTACT</a>
-    </nav>
+    <div class="mobile-subnav-wrap">
+      <button class="mobile-subnav-arrow mobile-subnav-arrow--left" type="button" aria-label="Scroll menu left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <nav class="mobile-subnav" aria-label="Mobile navigation">
+        <a href="../">HOME</a>
+        <a href="../cv/">CV</a>
+        <a href="../about-me/">ABOUT ME</a>
+        <a href="../publications/">PUBLICATIONS</a>
+        <a href="../calendar/" aria-current="page">CALENDAR</a>
+        <a href="../hobbies/">HOBBIES</a>
+        <a href="../contact/">CONTACT</a>
+      </nav>
+      <button class="mobile-subnav-arrow mobile-subnav-arrow--right" type="button" aria-label="Scroll menu right">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+    </div>
   </header>
 
   <div class="container page-shell">
@@ -149,30 +136,6 @@
           </ul>
         </div>
 
-        <div class="sidebar-card sidebar-menu-card">
-          <div class="sidebar-section-title">Menu</div>
-          <nav class="category-list" aria-label="Sidebar page directory">
-            <a class="category-link" href="../"><span>HOME</span></a>
-            <a class="category-link" href="../cv/"><span>CV</span></a>
-            <a class="category-link" href="../about-me/"><span>ABOUT ME</span></a>
-            <a class="category-link" href="../publications/"><span>PUBLICATIONS</span></a>
-            <a class="category-link" href="../calendar/" aria-current="page"><span>CALENDAR</span></a>
-            <div class="category-group">
-              <div class="category-row">
-                <a class="category-link" href="../hobbies/"><span>HOBBIES</span></a>
-                <button class="category-submenu-toggle" type="button" aria-expanded="false" aria-controls="sidebar-hobbies-submenu" aria-label="Toggle Hobbies submenu">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                </button>
-              </div>
-              <div id="sidebar-hobbies-submenu" class="category-sublist" aria-label="Hobbies subpages">
-                <a class="category-sublink" href="../hobbies/game-review/">Game Review</a>
-                <a class="category-sublink" href="../hobbies/travel/">Travel</a>
-                <a class="category-sublink" href="../hobbies/kendo/">Kendo</a>
-              </div>
-            </div>
-            <a class="category-link" href="../contact/"><span>CONTACT</span></a>
-          </nav>
-        </div>
 
         <div class="sidebar-card sidebar-profiles-card">
           <div class="sidebar-section-title">Profiles</div>
