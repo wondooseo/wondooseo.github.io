@@ -298,7 +298,7 @@ def extract_with_gemini_api(
     )
     payload = json.dumps(
         {
-            "model": "gemini-3.8-flash",
+            "model": "gemini-helium",
             "input": prompt,
             "tools": [{"type": "google_search"}, {"type": "url_context"}],
             "response_format": {
